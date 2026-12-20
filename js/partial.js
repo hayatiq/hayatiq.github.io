@@ -19,6 +19,7 @@ async function sendEmails(kind, formData) {
       method: "POST",
       headers: { Accept: "application/json" },
       body: formData,
+      keepalive: true, // finish even after the order page replaces checkout
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || String(data.success) === "false") throw new Error(`${address}: ${data.message || `FormSubmit error ${res.status}`}`);
@@ -31,20 +32,68 @@ async function sendEmails(kind, formData) {
   return { sent, failed };
 }
 
-// Telegram alerts + order-sheet row, handled by the Netlify function. Resolves to the
-// function's report, e.g. { telegram: { business: "sent", developer: "sent" }, sheet: "sent" },
-// or { skipped } when test mode or the local switches hold both back.
-async function sendToServer(order) {
-  const channels = {
-    telegram: sendsOn("orderTelegram") ? NOTIFY.orderTelegram || [] : [],
-    sheet: sendsOn("orderSheet") && Boolean(NOTIFY.orderSheet),
-  };
+// Telegram and the order sheet as separate function calls, so a slow sheet webhook
+// (Google Apps Script often takes many seconds) never holds up the Telegram alert
+// or the customer's confirmation. Each resolves to the function's report for its channel.
+function sendOrderChannels(order) {
+  const telegram = sendsOn("orderTelegram") ? NOTIFY.orderTelegram || [] : [];
+  const sheet = sendsOn("orderSheet") && Boolean(NOTIFY.orderSheet);
   if (!IS_LIVE) {
     console.info("[TEST MODE] Telegram alerts and order sheet row not sent. They would have sent:", { order, channels: { telegram: NOTIFY.orderTelegram, sheet: NOTIFY.orderSheet } });
-    return { telegram: {}, sheet: "off", skipped: "test mode" };
+    const skipped = Promise.resolve({ telegram: {}, sheet: "off", skipped: "test mode" });
+    return { telegram: skipped, sheet: skipped };
   }
-  if (!channels.telegram.length && !channels.sheet) return { telegram: {}, sheet: "off", skipped: "switched off" };
-  return callFunction({ order, channels });
+  return {
+    telegram: telegram.length
+      ? callFunction({ order, channels: { telegram, sheet: false } })
+      : Promise.resolve({ telegram: {}, sheet: "off", skipped: "switched off" }),
+    sheet: sheet
+      ? callFunction({ order, channels: { telegram: [], sheet: true } })
+      : Promise.resolve({ telegram: {}, sheet: "off", skipped: "switched off" }),
+  };
+}
+
+// Waits only until the order is known to have arrived somewhere: the first of
+// email/Telegram to deliver ends the wait (the rest keep going in the background
+// via keepalive). The sheet is only a fallback if both of those fail. A 30-second
+// cap stops a hung channel from trapping the customer on "Placing order...".
+async function waitForDelivery(emailPromise, telegramPromise, sheetPromise) {
+  const tag = (name, promise) =>
+    promise.then(
+      (value) => ({ name, value }),
+      (error) => ({ name, value: { error } })
+    );
+  const pending = new Map([
+    ["email", tag("email", emailPromise)],
+    ["telegram", tag("telegram", telegramPromise)],
+    ["sheet", tag("sheet", sheetPromise)],
+  ]);
+  const done = {};
+  const delivered = () =>
+    (done.email?.sent || []).length > 0 ||
+    Object.values(done.telegram?.telegram || {}).includes("sent") ||
+    done.sheet?.sheet === "sent";
+  const deadline = new Promise((resolve) => setTimeout(() => resolve(null), 30000));
+  while (pending.size && !delivered()) {
+    // Once email and Telegram have both settled without delivering, the sheet
+    // is the last hope; until then it never blocks the customer.
+    const waitingOn = [...pending.entries()]
+      .filter(([name]) => name !== "sheet" || (done.email && done.telegram))
+      .map(([, promise]) => promise);
+    if (!waitingOn.length) break;
+    const result = await Promise.race([...waitingOn, deadline]);
+    if (!result) break; // cap reached; background sends may still land
+    done[result.name] = result.value;
+    pending.delete(result.name);
+  }
+  const email = done.email || { pending: true };
+  const server = {
+    telegram: done.telegram?.telegram || {},
+    sheet: done.sheet?.sheet || (pending.has("sheet") ? "pending" : "off"),
+    skipped: done.telegram?.skipped && done.sheet?.skipped ? done.telegram.skipped : undefined,
+    error: done.telegram?.error || done.sheet?.error,
+  };
+  return { email, server, delivered: delivered() };
 }
 
 // Contact-form message to the Telegram chats in NOTIFY.contactTelegram (same function).
@@ -63,6 +112,7 @@ async function callFunction(body) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
+    keepalive: true, // finish even after the order page replaces checkout
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `Notification function error ${res.status}`);
@@ -73,7 +123,7 @@ async function callFunction(body) {
 function deliveryReport(email, server) {
   const describe = (result) => (typeof result === "object" ? Object.entries(result).map(([who, r]) => `${who} ${r}`).join(", ") : result);
   return [
-    ["Email", email.error ? email.error.message : email.skipped || [`sent to ${email.sent.join(", ")}`, ...email.failed].join("; ")],
+    ["Email", email.pending ? "pending" : email.error ? email.error.message : email.skipped || [`sent to ${email.sent.join(", ")}`, ...email.failed].join("; ")],
     ["Telegram", server.error ? server.error.message : server.skipped || (sendsOn("orderTelegram") ? describe(server.telegram) || "nobody in NOTIFY.orderTelegram" : "switched off")],
     ["Sheet", server.error ? server.error.message : server.skipped || (sendsOn("orderSheet") ? server.sheet : "switched off")],
   ];
@@ -272,16 +322,16 @@ document.getElementById("checkoutForm").addEventListener("submit", async functio
   const formData = new FormData(form);
   formData.set("_subject", `Order ${order.id} from ${order.name} - ${money(order.total)}`);
 
-  // Email and Telegram/sheet go out at the same time; neither waits for the other.
-  const [emailResult, serverResult] = await Promise.allSettled([
+  // Email, Telegram and sheet all go out at the same time, but the customer only
+  // waits for the first channel that proves delivery (see waitForDelivery).
+  const channels = sendOrderChannels(order);
+  const { email, server, delivered } = await waitForDelivery(
     sendEmails("orderEmails", formData),
-    sendToServer(order),
-  ]);
-  const email = emailResult.status === "fulfilled" ? emailResult.value : { error: emailResult.reason };
-  const server = serverResult.status === "fulfilled" ? serverResult.value : { error: serverResult.reason };
+    channels.telegram,
+    channels.sheet
+  );
   // Received if any channel really delivered it (or, when testing, if every channel was
   // deliberately held back, so a test with everything switched off still "succeeds").
-  const delivered = (email.sent || []).length > 0 || Object.values(server.telegram || {}).includes("sent") || server.sheet === "sent";
   const received = delivered || Boolean(email.skipped && server.skipped);
   const report = deliveryReport(email, server);
   if (!received) console.error("Order not delivered", report);
