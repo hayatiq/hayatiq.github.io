@@ -980,7 +980,7 @@ const PRODUCTS = [
     slug: "complete-oral-care-set",
     price: 999,
     category: "Oral Care",
-    images: ["./images/hayatiq_complete_oral_care_set_1.webp", "./images/hayatiq_complete_oral_care_set_2.webp", "./images/hayatiq_copper_tongue_scraper.webp", "./images/hayatiq_biodegradable_floss_1.webp", "./images/hayatiq_toothpowder_1.webp"],
+    images: ["./images/hayatiq_complete_oral_care_set_3.webp", "./images/hayatiq_complete_oral_care_set_4.webp", "./images/hayatiq_copper_tongue_scraper.webp", "./images/hayatiq_biodegradable_floss_1.webp", "./images/hayatiq_toothpowder_1.webp"],
     short: "Copper Tongue Scraper, Biodegradable Dental Floss (Bottled) and Re-mineralizing Toothpowder 200g, together for ৳999 instead of ৳1,110 bought separately.",
     seoTitle: "Complete Oral Care Set ৳999 | Scraper, Floss, Toothpowder | HAYATIQ",
     metaDescription: "Complete Oral Care Set for ৳999 (৳1,110 separately): Copper Tongue Scraper, Biodegradable Dental Floss (Bottled) and Re-mineralizing Toothpowder 200g. Cash on delivery.",
