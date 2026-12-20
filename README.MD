@@ -218,7 +218,12 @@ Copy an existing product of the same kind and change it, or start from this exam
   * `"Coming Soon"` → product is not yet available for purchase (its page shows "Coming Soon").
   * Numeric value (e.g., `540`) → product is live and can be ordered.
 * **Slug**: don't change it once the product is live. It's the product's address, so old links,
-  Messenger refs and Google results would stop working.
+  Messenger refs and Google results would stop working. If a rename forces a new slug (example:
+  Pain Relief Salve → Pain Relief Balm, 2026-12-20), keep the old address working with a 301
+  redirect in **three** places: `tools/product-pages.js` (the deploy tool writes its rules above
+  the `/product/*` 404 rule, so a committed redirect alone would be shadowed), `_redirects`, and
+  the router alias in `js/script.js` (for local/preview serving where `_redirects` isn't applied).
+  Then update the ManyChat automation trigger from the old ref to the new slug.
 * **How to Use** (`how`): each entry is one tab, written `"Tab Name: point one; point two;"`.
   Keep the `:` and the `;` after each point. `howToUseNote` (optional) shows one line above the
   tabs, e.g. `"Shake well before use."`.
@@ -255,9 +260,10 @@ Copy an existing product of the same kind and change it, or start from this exam
   "Bangla Version" below.
 * **Category Management**:
 
-  * A new category has to be added in four places: the homepage "Shop by Category" tiles and the
-    `#view-categories` page in `index.html`, `FILTER_CATEGORIES` in `js/script.js` (the
-    products page chips), and its Bangla name in `BN` in `js/i18n.js`. The current categories
+  * A new category has to be added in five places: the homepage "Shop by Category" tiles and the
+    `#view-categories` page in `index.html`, `CATEGORIES` in `js/seo.js` (category page addresses
+    and search-engine pages), `FILTER_CATEGORIES` in `js/script.js` (the products page chips), and
+    its Bangla name in `BN` in `js/i18n.js`. The current categories
     are Hair Care, Magnesium Oil Spray, Salves & Balms, Bath Bombs, Footsoaks, Oral Care, and
     Cleaning Supply.
   * The product's `category` must match one of these names exactly.
@@ -639,9 +645,12 @@ You make only the first one; two commands make the rest. **Every time you add or
 photo:**
 
 1. Make the main photo with [Squoosh](https://squoosh.app) (free, in the browser): open the
-   photo, choose **WebP**, set the width to about 1,100px, and download it.
-2. Save it in `images/` under a **new file name**, even when it replaces an old photo
-   (e.g. `hayatiq_footsoak_2.webp`). Phones keep photos for 7 days, so a new photo saved under
+   photo, choose **WebP** at about **quality 80**, set the width to about 1,100px (never upscale
+   a smaller photo), and download it.
+2. Save it in `images/` under a **new, descriptive file name**, even when it replaces an old photo
+   (e.g. `hayatiq_footsoak_2.webp`, `hayatiq_toothpowder_1.webp` — product name plus a number).
+   No alt text to write: the site builds it from the product name and subtitle (`photoAlt()` in
+   `js/script.js`), and lazy-loading/aspect-ratio boxes are already handled in the code. Phones keep photos for 7 days, so a new photo saved under
    the old name may not show for some visitors until then — and the scripts below never
    redo a card copy that already exists.
 3. Point the product at the new name in `js/products.js` (its `images` list).

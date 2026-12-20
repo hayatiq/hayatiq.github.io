@@ -113,7 +113,7 @@ const BN = {
   "All Categories": "সব ক্যাটাগরি",
   "Shampoo bars, conditioner bar, scalp elixir": "শ্যাম্পু বার, কন্ডিশনার বার, স্ক্যাল্প এলিক্সির",
   "Daily wellness spray, in multiple strengths": "প্রতিদিনের ওয়েলনেস স্প্রে, বিভিন্ন মাত্রায়",
-  "Topical salves for on-the-go relief": "যেকোনো সময় আরামের জন্য সালভ",
+  "Topical balms for on-the-go relief": "যেকোনো সময় আরামের জন্য বাম",
   "Botanical bath bombs, singles & sets": "ভেষজ বাথ বম্ব, একক ও সেট",
   "Relaxing botanical foot soaks": "আরামদায়ক ভেষজ ফুটসোক",
   "Tongue scrapers, floss, toothpowder & oral care sets": "টাং স্ক্র্যাপার, ফ্লস, টুথপাউডার ও ওরাল কেয়ার সেট",
