@@ -116,8 +116,8 @@ const BN = {
   "Topical salves for on-the-go relief": "যেকোনো সময় আরামের জন্য সালভ",
   "Botanical bath bombs, singles & sets": "ভেষজ বাথ বম্ব, একক ও সেট",
   "Relaxing botanical foot soaks": "আরামদায়ক ভেষজ ফুটসোক",
-  "Tongue scrapers, biodegradable floss": "টাং স্ক্র্যাপার, পরিবেশবান্ধব ফ্লস",
-  "Non-toxic dish soap, toilet cleaner & handwash tablets": "নিরাপদ ডিশ সোপ, টয়লেট ক্লিনার ও হ্যান্ডওয়াশ ট্যাবলেট",
+  "Tongue scrapers, floss, toothpowder & oral care sets": "টাং স্ক্র্যাপার, ফ্লস, টুথপাউডার ও ওরাল কেয়ার সেট",
+  "Non-toxic dish soap, toilet cleaner, handwash tablets & brushes": "নিরাপদ ডিশ সোপ, টয়লেট ক্লিনার, হ্যান্ডওয়াশ ট্যাবলেট ও ব্রাশ",
   "Coming Soon": "শীঘ্রই আসছে",
 
   // About, contact, 404
@@ -169,6 +169,9 @@ const BN = {
   "Type:": "ধরন:",
   "Botanical:": "ভেষজ:",
   "Choose an option": "একটি বাছাই করুন",
+  "What's inside": "ভেতরে যা যা আছে",
+  "Bought separately": "আলাদা কিনলে",
+  "Combo price": "কম্বো প্রাইস",
   "&": "ও",
 
   // Products list, wishlist, cart
@@ -304,6 +307,7 @@ const BN_PATTERNS = [
   [/^💵 Cash on delivery · 🚚 Dhaka (৳\d+) \((.+?)\) · Outside Dhaka (৳\d+) \((.+?)\)$/, (m, a, at, b, bt) => `💵 ক্যাশ অন ডেলিভারি · 🚚 ঢাকা ${a} (${bn(at)}) · ঢাকার বাইরে ${b} (${bn(bt)})`],
   [/^Inside Dhaka (৳\d+) \((.+?)\) · Outside Dhaka (৳\d+) \((.+?)\)$/, (m, a, at, b, bt) => `ঢাকার ভেতরে ${a} (${bn(at)}) · ঢাকার বাইরে ${b} (${bn(bt)})`],
   [/^Delivery is added at checkout: Inside Dhaka (৳\d+), Outside Dhaka (৳\d+)\.$/, (m, a, b) => `ডেলিভারি চার্জ চেকআউটে যোগ হবে: ঢাকার ভেতরে ${a}, ঢাকার বাইরে ${b}।`],
+  [/^You save (৳[\d,]+)$/, (m, amount) => `আপনার সাশ্রয় ${amount}`],
 ];
 
 function bn(text) {

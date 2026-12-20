@@ -457,14 +457,19 @@ const PRODUCTS = [
   },
   // ---- Salves & Balms ----
   {
+    // Renamed from "Pain Relief Salve" (2026-12-20): Balm is the correct name.
+    // Slug changed with it; the old /product/pain-relief-salve address redirects
+    // to the new one (tools/product-pages.js + _redirects + the router alias in
+    // js/script.js). Update any ManyChat automation trigger keyed to the old
+    // ref (see README.MD) to this new slug.
     id: "11",
-    name: "Pain Relief Salve",
+    name: "Pain Relief Balm",
     subtitle: "70g",
-    slug: "pain-relief-salve",
+    slug: "pain-relief-balm",
     price: 700,
     category: "Salves & Balms",
     images: ["./images/placeholder.webp"],
-    short: "A topical salve for on-the-go pain relief.",
+    short: "A topical balm for on-the-go pain relief.",
     ingredients: [],
     how: [],
     tips: [],
@@ -472,9 +477,9 @@ const PRODUCTS = [
     storage: PLACEHOLDER_STORAGE,
     // Sourced from the product's own name/purpose, not invented usage guidance.
     bn: {
-      name: "পেইন রিলিফ সালভ",
+      name: "পেইন রিলিফ বাম",
       subtitle: "৭০ গ্রাম",
-      short: "যেকোনো সময়, যেকোনো জায়গায় ব্যথায় আরামের জন্য ত্বকে লাগানোর সালভ।",
+      short: "যেকোনো সময়, যেকোনো জায়গায় ব্যথায় আরামের জন্য ত্বকে লাগানোর বাম।",
       warns: PLACEHOLDER_WARNS_BN,
       storage: PLACEHOLDER_STORAGE_BN,
     },
@@ -792,6 +797,133 @@ const PRODUCTS = [
       },
     ],
   },
+  {
+    // New 2026-12-20. PLACEHOLDER photo and copy: real photos are with Topu and
+    // ingredients/how-to are not written yet — replace images and fill
+    // ingredients/how/tips (and their bn mirrors) before treating copy as final.
+    id: "25",
+    name: "Remineralizing Toothpowder",
+    slug: "remineralizing-toothpowder",
+    category: "Oral Care",
+    short: "Remineralizing toothpowder, in 100g and 200g sizes.",
+    ingredients: [],
+    how: [],
+    tips: [],
+    warns: PLACEHOLDER_WARNS,
+    storage: PLACEHOLDER_STORAGE,
+    bn: {
+      name: "রিমিনারালাইজিং টুথপাউডার",
+      short: "রিমিনারালাইজিং টুথপাউডার, ১০০ গ্রাম ও ২০০ গ্রাম সাইজে।",
+      warns: PLACEHOLDER_WARNS_BN,
+      storage: PLACEHOLDER_STORAGE_BN,
+      variants: {
+        "100g": { label: "১০০ গ্রাম", subtitle: "১০০ গ্রাম" },
+        "200g": { label: "২০০ গ্রাম", subtitle: "২০০ গ্রাম" },
+      },
+    },
+    concerns: [],
+    reviews: [],
+    topSelling: false,
+    badge: "new",
+    related: ["15", "16", "27"],
+    display_order: null,
+    variants: [
+      {
+        id: "100g",
+        label: "100g",
+        default: true,
+        subtitle: "100g",
+        price: 110,
+        images: ["./images/placeholder.webp"],
+      },
+      {
+        id: "200g",
+        label: "200g",
+        default: false,
+        subtitle: "200g",
+        price: 210,
+        images: ["./images/placeholder.webp"],
+      },
+    ],
+  },
+  {
+    // Combo (2026-12-20): Copper Tongue Scraper + Toothpowder 200g. `combo.items`
+    // lists the component products (id + variantId); js/script.js shows what is
+    // inside and the saving against buying separately. The combo's own `price`
+    // is what the cart charges. PLACEHOLDER photo: shows the scraper's photo
+    // until Topu provides a combo photo. Working name — Topu to confirm.
+    id: "26",
+    name: "Tongue Scraper + Toothpowder Duo",
+    subtitle: "Copper Tongue Scraper + Toothpowder 200g",
+    slug: "tongue-scraper-toothpowder-duo",
+    price: 800,
+    category: "Oral Care",
+    images: ["./images/hayatiq_copper_tongue_scraper.webp"],
+    short: "Copper Tongue Scraper with Remineralizing Toothpowder 200g, together for ৳800 instead of ৳860 bought separately.",
+    ingredients: [],
+    how: [],
+    tips: [],
+    warns: PLACEHOLDER_WARNS,
+    storage: PLACEHOLDER_STORAGE,
+    bn: {
+      name: "টাং স্ক্র্যাপার + টুথপাউডার ডুয়ো",
+      subtitle: "কপার টাং স্ক্র্যাপার + টুথপাউডার ২০০ গ্রাম",
+      short: "কপার টাং স্ক্র্যাপার ও রিমিনারালাইজিং টুথপাউডার ২০০ গ্রাম একসাথে ৳800 — আলাদা কিনলে ৳860।",
+      warns: PLACEHOLDER_WARNS_BN,
+      storage: PLACEHOLDER_STORAGE_BN,
+    },
+    concerns: [],
+    reviews: [],
+    topSelling: false,
+    badge: "sale",
+    related: ["27", "15", "25"],
+    display_order: null,
+    combo: {
+      items: [
+        { id: "15" },
+        { id: "25", variantId: "200g" },
+      ],
+    },
+  },
+  {
+    // Combo (2026-12-20): scraper + floss (Bottled) + Toothpowder 200g.
+    // topSelling puts it in the homepage Best Sellers carousel with the gold
+    // "Best Seller" badge. PLACEHOLDER photos: the components' own photos
+    // until Topu provides a set photo.
+    id: "27",
+    name: "Complete Oral Care Set",
+    subtitle: "Scraper + Floss + Toothpowder 200g",
+    slug: "complete-oral-care-set",
+    price: 999,
+    category: "Oral Care",
+    images: ["./images/hayatiq_copper_tongue_scraper.webp", "./images/hayatiq_biodegradable_floss_1.webp"],
+    short: "Copper Tongue Scraper, Biodegradable Dental Floss (Bottled) and Remineralizing Toothpowder 200g, together for ৳999 instead of ৳1,110 bought separately.",
+    ingredients: [],
+    how: [],
+    tips: [],
+    warns: PLACEHOLDER_WARNS,
+    storage: PLACEHOLDER_STORAGE,
+    bn: {
+      name: "কমপ্লিট ওরাল কেয়ার সেট",
+      subtitle: "স্ক্র্যাপার + ফ্লস + টুথপাউডার ২০০ গ্রাম",
+      short: "কপার টাং স্ক্র্যাপার, পরিবেশবান্ধব ডেন্টাল ফ্লস (বোতলসহ) ও রিমিনারালাইজিং টুথপাউডার ২০০ গ্রাম একসাথে ৳999 — আলাদা কিনলে ৳1,110।",
+      warns: PLACEHOLDER_WARNS_BN,
+      storage: PLACEHOLDER_STORAGE_BN,
+    },
+    concerns: [],
+    reviews: [],
+    topSelling: true,
+    badge: null,
+    related: ["26", "15", "16"],
+    display_order: 3,
+    combo: {
+      items: [
+        { id: "15" },
+        { id: "16", variantId: "bottled" },
+        { id: "25", variantId: "200g" },
+      ],
+    },
+  },
   // ---- Cleaning Supply ----
   {
     // Renamed from "Non Toxic Solid Dish Soap" to match the finalized product copy.
@@ -1031,6 +1163,35 @@ const PRODUCTS = [
     topSelling: false,
     badge: null,
     related: ["20", "18", "21"],
+    display_order: null,
+  },
+  {
+    // New 2026-12-20. PLACEHOLDER photo and copy: real photos are with Topu and
+    // materials/how-to are not written yet — replace images and fill
+    // ingredients/how/tips (and their bn mirrors) before treating copy as final.
+    id: "24",
+    name: "Sisal Dish Scrubbing Brush",
+    slug: "sisal-dish-scrubbing-brush",
+    price: 490,
+    category: "Cleaning Supply",
+    images: ["./images/placeholder.webp"],
+    short: "A sisal brush for scrubbing dishes.",
+    ingredients: [],
+    how: [],
+    tips: [],
+    warns: PLACEHOLDER_WARNS,
+    storage: PLACEHOLDER_STORAGE,
+    bn: {
+      name: "সিসাল ডিশ স্ক্রাবিং ব্রাশ",
+      short: "বাসন মাজার জন্য সিসাল ব্রাশ।",
+      warns: PLACEHOLDER_WARNS_BN,
+      storage: PLACEHOLDER_STORAGE_BN,
+    },
+    concerns: [],
+    reviews: [],
+    topSelling: false,
+    badge: "new",
+    related: ["18", "23"],
     display_order: null,
   },
 ];

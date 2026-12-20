@@ -152,6 +152,13 @@ function navigate() {
 
   if (path.startsWith("/product/")) {
         const slugOrId = decodeURIComponent(path.slice("/product/".length));
+        // Renamed product (2026-12-20): old shared/bookmarked links land on the
+        // new address. On Netlify the 301 in _redirects does this first; this
+        // covers local/preview serving where _redirects is not applied.
+        if (slugOrId === "pain-relief-salve") {
+          history.replaceState(null, "", "/product/pain-relief-balm" + search);
+          return navigate();
+        }
         const product = PRODUCTS.find((p) => p.slug === slugOrId) || PRODUCTS.find((p) => p.id === slugOrId);
         if (!product) {
           renderNotFound(path);
@@ -415,6 +422,52 @@ function photoPendingTile(p, extraClass = "") {
   return `<div class="photo-pending ${extraClass}"><span class="brand-logo" aria-hidden="true"></span><span>${p.name}</span></div>`;
 }
 
+// Combo products (e.g. Complete Oral Care Set) are normal catalog entries whose
+// own `price` is the combo price the cart charges; `combo.items` lists what is
+// inside ({ id, variantId? }) so the page can show the contents and the saving
+// against buying the parts separately, computed live from the catalog.
+function comboItems(p) {
+  if (!p.combo || !Array.isArray(p.combo.items)) return [];
+  return p.combo.items
+    .map((item) => {
+      const part = PRODUCTS.find((x) => x.id === item.id);
+      if (!part) return null;
+      const variant = selectedVariant(part, item.variantId);
+      const display = productDisplay(part, variant.id);
+      const label = part.variants
+        ? `${part.name} (${variant.label || variant.subtitle})`
+        : `${part.name}${part.subtitle ? ` (${part.subtitle})` : ""}`;
+      return { part, variant, display, label, price: display.price };
+    })
+    .filter((item) => item && typeof item.price === "number");
+}
+
+function comboSeparateTotal(p) {
+  const items = comboItems(p);
+  return items.length ? items.reduce((sum, item) => sum + item.price, 0) : null;
+}
+
+// "What's inside" box on a combo's product page: each part (linked), its own
+// price, the separate total and the saving. Empty for non-combo products.
+function comboBoxHTML(p) {
+  const items = comboItems(p);
+  if (!items.length || typeof p.price !== "number") return "";
+  const separate = comboSeparateTotal(p);
+  const saving = separate - p.price;
+  return `<div class="combo-box">
+            <h3>What's inside</h3>
+            <ul>${items
+              .map(
+                (item) =>
+                  `<li><a href="/product/${item.part.slug}">${item.label}</a><span>${money(item.price)}</span></li>`
+              )
+              .join("")}</ul>
+            <div class="combo-box-total"><span>Bought separately</span><span>${money(separate)}</span></div>
+            <div class="combo-box-total combo-box-price"><span>Combo price</span><span>${money(p.price)}</span></div>
+            ${saving > 0 ? `<p class="combo-box-saving">You save ${money(saving)}</p>` : ""}
+          </div>`;
+}
+
 // Owner-assignable badge presets — set a product's `badge` field to one of these
 // keys (see README.MD). Fixed marketing colors, not theme tokens: shoppers expect
 // "Hot"/"New"/"Sale" to look the same regardless of which site palette is active.
@@ -458,7 +511,7 @@ function productCard(p, opts = {}) {
             <div class="product-name">${p.name}</div>
              ${p.attributes ? `<div class="product-subtitle">${p.subtitle}</div>` : (p.variants ? `<div class="product-subtitle">${p.variants.length} variants · ${display.label || display.subtitle}</div>` : (p.subtitle ? `<div class="product-subtitle">${p.subtitle}</div>` : ''))}
             <div class="product-footer">
-               <div class="product-price">${money(display.price)}</div>
+               <div class="product-price">${money(display.price)}${comboSeparateTotal(p) > display.price ? ` <s class="price-was">${money(comboSeparateTotal(p))}</s>` : ""}</div>
                ${!isComingSoon ? `<button class="btn-icon-add" aria-label="${p.attributes ? 'Choose options for' : 'Add'} ${p.name} to cart" onclick="event.preventDefault(); event.stopPropagation(); ${p.attributes ? `goTo('/product/${p.slug}');` : `addToCart('${p.id}', '${selectedId || ''}');`}"><i class="fa-solid ${p.attributes ? 'fa-sliders' : 'fa-cart-plus'}"></i></button>` : ''}
             </div>
           </div>
@@ -897,9 +950,10 @@ function renderDetail(id, variantId = null) {
             ${p.variants && !isGenericCustom ? `<span class="product-subtitle-detail">${display.subtitle}</span>` : ""}
             <div class="product-price detail-price" id="detailPrice">${money(
                finalPrice
-            )}</div>
+            )}${comboSeparateTotal(p) > finalPrice ? ` <s class="price-was">${money(comboSeparateTotal(p))}</s>` : ""}</div>
             ${customAttributesHTML}
             <p class="muted">${p.short}</p>
+            ${comboBoxHTML(p)}
             ${
               p.benefits && p.benefits.length
                 ? `<ul class="benefit-list">${p.benefits
@@ -1573,6 +1627,9 @@ function orderItems() {
     if (p.attributes) label += ` (${display.subtitle})`;
     else if (p.variants) label += ` (${variant.label || variant.subtitle} · ${display.subtitle})`;
     else if (display.subtitle) label += ` (${display.subtitle})`;
+    // A combo order names its parts, so packing never has to guess what is inside.
+    const parts = comboItems(p);
+    if (parts.length) label += ` [${parts.map((item) => item.label).join(" + ")}]`;
     return { label, qty: row.qty, unitPrice: display.price, lineTotal: display.price * row.qty };
   }).filter(Boolean);
 }

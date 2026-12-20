@@ -386,6 +386,10 @@ function main() {
       modified.set(`${live}/product/${p.slug}`, latest(range ? gitDay(["-L", `${range[0]},${range[1]}:js/products.js`, "-s"]) : "", codeDay));
     }
   }
+  // Renamed products: the old address redirects to the new one. These must sit
+  // above the /product/* 404 rule below (first matching rule wins), which is
+  // why they are emitted here and not only in the committed _redirects.
+  rules.push("/product/pain-relief-salve  /product/pain-relief-balm  301");
   // Any other product or category address: the not-found view with a real 404 status.
   rules.push("/product/*  /index.html  404", "/category/*  /index.html  404");
   // Always the live address (as in robots.txt), even on a deploy preview.

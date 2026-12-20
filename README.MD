@@ -237,6 +237,16 @@ Copy an existing product of the same kind and change it, or start from this exam
     { id: "block", label: "Block", subtitle: "500g", price: 750, images: ["./images/block.webp"], default: true },
   ],
   ```
+* **Combos / sets**: a combo is a normal product whose `price` is the combo price
+  (that's what the cart charges), plus a `combo` field listing what's inside:
+  `combo: { items: [{ id: "15" }, { id: "25", variantId: "200g" }] }` (component
+  product ids, with `variantId` when a specific variant is included). The product
+  page then shows a "What's inside" box with each part's own price, the separate
+  total and the saving — computed live from the catalog, so a component price
+  change updates the saving by itself (check the combo price still makes sense).
+  Cards and the product page show the separate total struck through next to the
+  combo price, and order messages name the parts. Examples: the Tongue Scraper +
+  Toothpowder Duo and the Complete Oral Care Set in Oral Care.
 * **Choices** (shape, scent, color…): for a product made to order from several choices, use
   `attributes` (each with `id`, `label`, `choices`, and optional `showIf` to show it only after
   another choice), `defaultSelections`, and `priceMatrix` for choices that cost more. The Bath
