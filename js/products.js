@@ -916,15 +916,16 @@ const PRODUCTS = [
   {
     // Combo (2026-12-20): scraper + floss (Bottled) + Toothpowder 200g.
     // topSelling puts it in the homepage Best Sellers carousel with the gold
-    // "Best Seller" badge. Gallery shows the components' own photos until
-    // Topu provides a set photo.
+    // "Best Seller" badge. Gallery (Topu, 2026-12-20): main photo is the
+    // dedicated set photo (two 100g pouches = the 200g), then four
+    // thumbnails — the second set photo and each component's own photo.
     id: "27",
     name: "Complete Oral Care Set",
     subtitle: "Scraper + Floss + Toothpowder 200g",
     slug: "complete-oral-care-set",
     price: 999,
     category: "Oral Care",
-    images: ["./images/hayatiq_copper_tongue_scraper.webp", "./images/hayatiq_biodegradable_floss_1.webp", "./images/hayatiq_toothpowder_1.webp"],
+    images: ["./images/hayatiq_complete_oral_care_set_1.webp", "./images/hayatiq_complete_oral_care_set_2.webp", "./images/hayatiq_copper_tongue_scraper.webp", "./images/hayatiq_biodegradable_floss_1.webp", "./images/hayatiq_toothpowder_1.webp"],
     short: "Copper Tongue Scraper, Biodegradable Dental Floss (Bottled) and Remineralizing Toothpowder 200g, together for ৳999 instead of ৳1,110 bought separately.",
     seoTitle: "Complete Oral Care Set ৳999 | Scraper, Floss, Toothpowder | HAYATIQ",
     metaDescription: "Complete Oral Care Set for ৳999 (৳1,110 separately): Copper Tongue Scraper, Biodegradable Dental Floss (Bottled) and Remineralizing Toothpowder 200g. Cash on delivery.",

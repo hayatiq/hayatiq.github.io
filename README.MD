@@ -250,8 +250,10 @@ Copy an existing product of the same kind and change it, or start from this exam
   total and the saving — computed live from the catalog, so a component price
   change updates the saving by itself (check the combo price still makes sense).
   Cards and the product page show the separate total struck through next to the
-  combo price, and order messages name the parts. Examples: the Tongue Scraper +
-  Toothpowder Duo and the Complete Oral Care Set in Oral Care.
+  combo price, and order messages name the parts. Gallery photos are the
+  components' own until a dedicated combo photo exists (the Complete Oral Care
+  Set has two; the Duo still uses component photos). Examples: the Tongue
+  Scraper + Toothpowder Duo and the Complete Oral Care Set in Oral Care.
 * **Choices** (shape, scent, color…): for a product made to order from several choices, use
   `attributes` (each with `id`, `label`, `choices`, and optional `showIf` to show it only after
   another choice), `defaultSelections`, and `priceMatrix` for choices that cost more. The Bath
