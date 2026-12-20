@@ -1974,6 +1974,16 @@ footer {
   align-items: center;
   justify-content: space-between;
 }
+/* Combo line: struck separate total + price, saving underneath (cart/drawer/checkout). */
+.cart-line-price {
+  text-align: right;
+}
+.cart-line-save {
+  display: block;
+  color: var(--color-seal-green, #2e7d4f);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
 
 /* Cart page footer: total, then one clear Checkout button; clearing is a quiet link. */
 .cart-summary {

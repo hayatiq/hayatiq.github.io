@@ -1715,7 +1715,7 @@ function cartRowHTML(row, p) {
         </div>
         <div class="cart-line-bottom">
           ${qtyControlsHTML(row.id, variantId, row.qty, addonsKey)}
-          <strong>${money(cartLineUnitPrice(row, cartItem) * row.qty)}</strong>
+          <span class="cart-line-price">${comboSeparateTotal(cartItem.p) > cartItem.p.price ? `<s class="price-was">${money(comboSeparateTotal(cartItem.p) * row.qty)}</s> ` : ""}<strong>${money(cartLineUnitPrice(row, cartItem) * row.qty)}</strong>${comboSeparateTotal(cartItem.p) > cartItem.p.price ? `<small class="cart-line-save">You save ${money((comboSeparateTotal(cartItem.p) - cartItem.p.price) * row.qty)}</small>` : ""}</span>
         </div>
       </div>
     </div>`;
