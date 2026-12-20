@@ -99,14 +99,16 @@ const joinLines = (lines) => lines.filter((line, index, all) => line !== null &&
 // and a <pre> block is tap-to-copy as a whole. The customer block is a plain <pre> (no
 // icons or markup inside) so one tap copies clean name/phone/address/area lines, ready
 // to paste into a courier form; the items table below copies the same way.
+const customerText = (o) => [o.name, o.phone, o.address, `${o.area}${o.deliveryTime ? ` · ${o.deliveryTime}` : ""}`].join("\n");
+
 function telegramMessage(o) {
   const e = escapeHtml;
-  const customer = [o.name, o.phone, o.address, `${o.area}${o.deliveryTime ? ` · ${o.deliveryTime}` : ""}`].join("\n");
+  const customer = customerText(o);
   return joinLines([
     `🛒 <b>NEW ORDER</b>  <code>${e(o.id)}</code>`,
     `<i>${e(niceTime())}</i>`,
     "",
-    "<b>👤 CUSTOMER</b>  <i>(tap to copy)</i>",
+    "<b>👤 CUSTOMER</b>",
     `<pre>${e(customer)}</pre>`,
     o.note ? "" : null,
     o.note ? "<b>📝 NOTE</b>" : null,
@@ -146,7 +148,7 @@ function contactMessage(c) {
   ]);
 }
 
-async function sendTelegram(text, who) {
+async function sendTelegram(text, who, replyMarkup) {
   const vars = TELEGRAM_CHATS[who];
   const chatId = vars && process.env[vars.chat];
   const token = vars && (process.env[vars.token] || process.env.TELEGRAM_BOT_TOKEN);
@@ -154,7 +156,7 @@ async function sendTelegram(text, who) {
   const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true }),
+    body: JSON.stringify({ chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true, ...(replyMarkup ? { reply_markup: replyMarkup } : {}) }),
   });
   if (!res.ok) {
     console.error(`Telegram API error (${who}):`, await res.text());
@@ -204,7 +206,7 @@ exports.handler = async (event) => {
   }
   const channels = payload.channels || {};
   const chats = (Array.isArray(channels.telegram) ? channels.telegram : []).filter((who) => TELEGRAM_CHATS[who]);
-  const toChats = (text) => chats.map((who) => sendTelegram(text, who).catch((err) => (console.error(err), "failed")));
+  const toChats = (text, replyMarkup) => chats.map((who) => sendTelegram(text, who, replyMarkup).catch((err) => (console.error(err), "failed")));
 
   if (payload.kind === "contact") {
     const c = cleanContact(payload.contact);
@@ -220,7 +222,11 @@ exports.handler = async (event) => {
 
   const [sheet, ...sent] = await Promise.all([
     channels.sheet ? sendToSheet(o).catch((err) => (console.error(err), "failed")) : "off",
-    ...toChats(telegramMessage(o)),
+    // A real copy button under the message: Telegram only shows its COPY CODE
+    // button on long <pre> blocks, so the short customer block needs this.
+    ...toChats(telegramMessage(o), {
+      inline_keyboard: [[{ text: "📋 Copy customer", copy_text: { text: customerText(o).slice(0, 256) } }]],
+    }),
   ]);
   const telegram = Object.fromEntries(chats.map((who, i) => [who, sent[i]]));
   return json(200, { telegram, sheet });
