@@ -1,3 +1,9 @@
+# Renamed product (2026-12-20): Pain Relief Salve -> Pain Relief Balm. The old
+# address keeps working. tools/product-pages.js also emits this rule above its
+# /product/* 404 rule at deploy, since its rules are prepended to this file.
+# Remove both once old links stop mattering.
+/product/pain-relief-salve  /product/pain-relief-balm  301
+
 # The shop is one page (index.html); js/script.js shows the right view for each address.
 # Known addresses are served with 200. tools/product-pages.js adds, above these at deploy,
 # one rule per product and category page, then /product/* and /category/* rules that

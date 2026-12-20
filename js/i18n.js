@@ -113,11 +113,11 @@ const BN = {
   "All Categories": "সব ক্যাটাগরি",
   "Shampoo bars, conditioner bar, scalp elixir": "শ্যাম্পু বার, কন্ডিশনার বার, স্ক্যাল্প এলিক্সির",
   "Daily wellness spray, in multiple strengths": "প্রতিদিনের ওয়েলনেস স্প্রে, বিভিন্ন মাত্রায়",
-  "Topical salves for on-the-go relief": "যেকোনো সময় আরামের জন্য সালভ",
+  "Topical balms for on-the-go relief": "যেকোনো সময় আরামের জন্য বাম",
   "Botanical bath bombs, singles & sets": "ভেষজ বাথ বম্ব, একক ও সেট",
   "Relaxing botanical foot soaks": "আরামদায়ক ভেষজ ফুটসোক",
-  "Tongue scrapers, biodegradable floss": "টাং স্ক্র্যাপার, পরিবেশবান্ধব ফ্লস",
-  "Non-toxic dish soap, toilet cleaner & handwash tablets": "নিরাপদ ডিশ সোপ, টয়লেট ক্লিনার ও হ্যান্ডওয়াশ ট্যাবলেট",
+  "Tongue scrapers, floss, toothpowder & oral care sets": "টাং স্ক্র্যাপার, ফ্লস, টুথপাউডার ও ওরাল কেয়ার সেট",
+  "Non-toxic dish soap, toilet cleaner, handwash tablets & brushes": "নিরাপদ ডিশ সোপ, টয়লেট ক্লিনার, হ্যান্ডওয়াশ ট্যাবলেট ও ব্রাশ",
   "Coming Soon": "শীঘ্রই আসছে",
 
   // About, contact, 404
@@ -168,7 +168,17 @@ const BN = {
   "Size:": "সাইজ:",
   "Type:": "ধরন:",
   "Botanical:": "ভেষজ:",
+  "Bath Bomb 1": "বাথ বম্ব ১",
+  "Bath Bomb 2": "বাথ বম্ব ২",
+  "Bath Bomb 3": "বাথ বম্ব ৩",
+  "Bath Bomb 1:": "বাথ বম্ব ১:",
+  "Bath Bomb 2:": "বাথ বম্ব ২:",
+  "Bath Bomb 3:": "বাথ বম্ব ৩:",
   "Choose an option": "একটি বাছাই করুন",
+  "What's inside": "ভেতরে যা যা আছে",
+  "Bought separately": "আলাদা কিনলে",
+  "Combo price": "কম্বো প্রাইস",
+  "Add-in": "অ্যাড-ইন",
   "&": "ও",
 
   // Products list, wishlist, cart
@@ -304,6 +314,12 @@ const BN_PATTERNS = [
   [/^💵 Cash on delivery · 🚚 Dhaka (৳\d+) \((.+?)\) · Outside Dhaka (৳\d+) \((.+?)\)$/, (m, a, at, b, bt) => `💵 ক্যাশ অন ডেলিভারি · 🚚 ঢাকা ${a} (${bn(at)}) · ঢাকার বাইরে ${b} (${bn(bt)})`],
   [/^Inside Dhaka (৳\d+) \((.+?)\) · Outside Dhaka (৳\d+) \((.+?)\)$/, (m, a, at, b, bt) => `ঢাকার ভেতরে ${a} (${bn(at)}) · ঢাকার বাইরে ${b} (${bn(bt)})`],
   [/^Delivery is added at checkout: Inside Dhaka (৳\d+), Outside Dhaka (৳\d+)\.$/, (m, a, b) => `ডেলিভারি চার্জ চেকআউটে যোগ হবে: ঢাকার ভেতরে ${a}, ঢাকার বাইরে ${b}।`],
+  [/^You save (৳[\d,]+)$/, (m, amount) => `আপনার সাশ্রয় ${amount}`],
+  [/^\+ (.+) · (৳[\d,]+)$/, (m, name, price) => `+ ${bnLoose(name) || name} · ${price}`],
+  [
+    /^Add-in: (.+) \((.+)\) × (\d+) — (৳[\d,]+)$/,
+    (m, name, note, qty, price) => `অ্যাড-ইন: ${bnLoose(name) || name} (${bnLoose(note) || note}) × ${bnNum(qty)} — ${price}`,
+  ],
 ];
 
 function bn(text) {
@@ -330,6 +346,7 @@ function bnLoose(text) {
     return done.some(Boolean) ? `${done[0] || paren[1]} (${done[1] || paren[2]})` : null;
   }
   if (text.includes(" · ")) return joined(text.split(" · "), " · ");
+  if (text.includes(" + ")) return joined(text.split(" + "), " + ");
   const labelled = /^([^:]+): (.+)$/.exec(text);
   if (labelled && bn(`${labelled[1]}:`)) return `${bn(`${labelled[1]}:`)} ${bnLoose(labelled[2]) || labelled[2]}`;
   return null;
@@ -390,6 +407,12 @@ function addProductTranslations() {
       pairText(v.subtitle, tv.subtitle);
       // The product page title is "Name Variant".
       if (v.label && tv.label && t.name) BN[`${p.name} ${v.label}`] = `${t.name} ${tv.label}`;
+    });
+    (p.addons || []).forEach((a) => {
+      const ta = (t.addons || {})[a.id];
+      if (!ta) return;
+      pairText(a.name, ta.name);
+      pairText(a.note, ta.note);
     });
     Object.assign(BN, t.choices || {});
   });

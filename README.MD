@@ -218,7 +218,12 @@ Copy an existing product of the same kind and change it, or start from this exam
   * `"Coming Soon"` → product is not yet available for purchase (its page shows "Coming Soon").
   * Numeric value (e.g., `540`) → product is live and can be ordered.
 * **Slug**: don't change it once the product is live. It's the product's address, so old links,
-  Messenger refs and Google results would stop working.
+  Messenger refs and Google results would stop working. If a rename forces a new slug (example:
+  Pain Relief Salve → Pain Relief Balm, 2026-12-20), keep the old address working with a 301
+  redirect in **three** places: `tools/product-pages.js` (the deploy tool writes its rules above
+  the `/product/*` 404 rule, so a committed redirect alone would be shadowed), `_redirects`, and
+  the router alias in `js/script.js` (for local/preview serving where `_redirects` isn't applied).
+  Then update the ManyChat automation trigger from the old ref to the new slug.
 * **How to Use** (`how`): each entry is one tab, written `"Tab Name: point one; point two;"`.
   Keep the `:` and the `;` after each point. `howToUseNote` (optional) shows one line above the
   tabs, e.g. `"Shake well before use."`.
@@ -237,17 +242,60 @@ Copy an existing product of the same kind and change it, or start from this exam
     { id: "block", label: "Block", subtitle: "500g", price: 750, images: ["./images/block.webp"], default: true },
   ],
   ```
+* **Combos / sets**: a combo is a normal product whose `price` is the combo price
+  (that's what the cart charges), plus a `combo` field listing what's inside:
+  `combo: { items: [{ id: "15" }, { id: "25", variantId: "200g" }] }` (component
+  product ids, with `variantId` when a specific variant is included). The product
+  page then shows a "What's inside" box with each part's photo, variant and own
+  price (each row links to that product), the separate
+  total and the saving — computed live from the catalog, so a component price
+  change updates the saving by itself (check the combo price still makes sense).
+  Cards and the product page show the separate total struck through next to the
+  combo price, and order messages name the parts. Gallery photos are the
+  components' own until a dedicated combo photo exists (both combos now have
+  two dedicated photos each, then the component photos). Examples: the Tongue
+  Scraper + Toothpowder Duo and the Complete Oral Care Set in Oral Care.
+* **Add-ins** (`addons`, optional): an optional extra offered only on one product's
+  page, e.g. a storage jar for a powder. Add an `addons` array to that product:
+  `addons: [{ id: "glass-storage-jar", name: "Glass Storage Jar", note: "Holds up to 120g", price: 90, image: "./images/hayatiq_glass_storage_jar.webp" }]`
+  (`note` and `image` are optional; make the photo's card/md copies with
+  `python3 tools/photo-sizes.py` as usual). The product page shows a tickable
+  "Add-in" card above the buy buttons and the shown price updates when ticked.
+  Tapping the card ticks/unticks it; tapping the card's photo instead opens
+  the photo large (the shared image lightbox) without changing the tick.
+  An add-in is **not** a product — it never appears in the product list,
+  categories, homepage, "You may also like" or the sitemap, and has no page of
+  its own. In the cart it rides on that product's line: the same product with
+  and without the add-in stays two separate lines, quantity multiplies the
+  product and the add-in together, and order messages name it
+  (`+ Add-in: Glass Storage Jar (৳90)`) so packing knows to include it, and the
+  invoice (confirmation page and PDF) and My Orders show it as its own
+  indented line under the product with quantity and amount. For
+  Bangla, add `bn.addons: { "glass-storage-jar": { name: "…", note: "…" } }`.
+  Example: the Glass Storage Jar (holds up to 120g, ৳90) on the
+  Re-mineralizing Toothpowder.
 * **Choices** (shape, scent, color…): for a product made to order from several choices, use
   `attributes` (each with `id`, `label`, `choices`, and optional `showIf` to show it only after
   another choice), `defaultSelections`, and `priceMatrix` for choices that cost more. The Bath
-  Bomb (`id: "12"`) is the working example to copy.
+  Bomb (`id: "12"`) is the working example to copy. Attributes may also carry a `group`
+  (e.g. `"Bath Bomb 1"`): grouped attributes sit in one titled box on the product page, read
+  per group in the cart/checkout/invoice/order label ("Bath Bomb 1: Lavender + Neem · …"), and
+  show one group per line in the subtitle under the product title, so changing a choice never
+  rewraps it or shifts the page.
+  The Bath Bomb Set of 3 (`id: "13"`) uses this so each of the three bombs gets its own scent
+  (Lavender, Sweet Orange, Vanilla, Lemon, Rose) and botanical (Neem, Turmeric, Beetroot,
+  Hibiscus) — mixed picks, including two the same and one different, are fine, the price stays
+  ৳600, and different choice combinations are separate cart lines. A cart saved before a
+  product had choices reads as its `defaultSelections`. For Bangla, add the choice names to
+  the product's `bn.choices` and the group titles to `BN` in `js/i18n.js`.
 * **Bangla** (`bn`, optional but every product has one): the product's Bangla text. See
   "Bangla Version" below.
 * **Category Management**:
 
-  * A new category has to be added in four places: the homepage "Shop by Category" tiles and the
-    `#view-categories` page in `index.html`, `FILTER_CATEGORIES` in `js/script.js` (the
-    products page chips), and its Bangla name in `BN` in `js/i18n.js`. The current categories
+  * A new category has to be added in five places: the homepage "Shop by Category" tiles and the
+    `#view-categories` page in `index.html`, `CATEGORIES` in `js/seo.js` (category page addresses
+    and search-engine pages), `FILTER_CATEGORIES` in `js/script.js` (the products page chips), and
+    its Bangla name in `BN` in `js/i18n.js`. The current categories
     are Hair Care, Magnesium Oil Spray, Salves & Balms, Bath Bombs, Footsoaks, Oral Care, and
     Cleaning Supply.
   * The product's `category` must match one of these names exactly.
@@ -267,13 +315,16 @@ Copy an existing product of the same kind and change it, or start from this exam
   and the description under about 155, and only state facts (no health claims). After any product
   change, run `node tools/check-seo.js` (it checks titles are unique, the facts cards are valid, and
   every product and category page is complete).
-* **Display order** (`display_order`, optional number): controls the order products
-  appear in **everywhere** a product list renders — Best Sellers, Shop Our Products, the
-  full Products page, and every category/need filter of it. Lower numbers show first (`1`
-  before `2`). Leave it `null` on any product you don't care about ordering — it'll sort
-  after every product that does have a number, in its normal position in the `PRODUCTS`
-  array. Two products with the same number keep their order in the array. No other code
-  to touch: the `PRODUCTS.sort(...)` call at the end of `js/products.js` does the rest.
+* **Display order** (`display_order`, optional number): orders the catalog itself —
+  related products ("You may also like"), the wishlist and the static list search
+  engines read follow it, lower numbers first (`1` before `2`), `null` after every
+  numbered product. The shop listings — Best Sellers, Shop Our Products, the full
+  Products page and every category/need filter of it — instead **shuffle per
+  visitor**: each device keeps one shuffled order for 3 minutes (a random seed and
+  its expiry in the browser's local storage), refreshes inside those 3 minutes show the
+  same order, and the next shuffle applies on the first load after it expires.
+  Nothing is pinned first. Products still on the placeholder photo stay at the end
+  of the Products page.
 
 ---
 
@@ -629,9 +680,12 @@ You make only the first one; two commands make the rest. **Every time you add or
 photo:**
 
 1. Make the main photo with [Squoosh](https://squoosh.app) (free, in the browser): open the
-   photo, choose **WebP**, set the width to about 1,100px, and download it.
-2. Save it in `images/` under a **new file name**, even when it replaces an old photo
-   (e.g. `hayatiq_footsoak_2.webp`). Phones keep photos for 7 days, so a new photo saved under
+   photo, choose **WebP** at about **quality 80**, set the width to about 1,100px (never upscale
+   a smaller photo), and download it.
+2. Save it in `images/` under a **new, descriptive file name**, even when it replaces an old photo
+   (e.g. `hayatiq_footsoak_2.webp`, `hayatiq_toothpowder_1.webp` — product name plus a number).
+   No alt text to write: the site builds it from the product name and subtitle (`photoAlt()` in
+   `js/script.js`), and lazy-loading/aspect-ratio boxes are already handled in the code. Phones keep photos for 7 days, so a new photo saved under
    the old name may not show for some visitors until then — and the scripts below never
    redo a card copy that already exists.
 3. Point the product at the new name in `js/products.js` (its `images` list).

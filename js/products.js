@@ -19,6 +19,10 @@ const PLACEHOLDER_STORAGE = ["Store in a cool, dry place, away from direct sunli
 const PLACEHOLDER_WARNS_BN = ["সম্পূর্ণ উপাদান তালিকা ও ব্যবহারের নিয়ম শীঘ্রই যোগ হবে — অর্ডারের আগে কোনো প্রশ্ন থাকলে ফেসবুকে মেসেজ করুন।"];
 const PLACEHOLDER_STORAGE_BN = ["ঠান্ডা, শুকনো জায়গায় রাখুন — সরাসরি রোদ থেকে দূরে এবং শিশুদের নাগালের বাইরে।"];
 
+// The Bath Bomb and the Bath Bomb Set of 3 offer the same scents and botanicals.
+const BATH_BOMB_SCENTS = ["Lavender", "Sweet Orange", "Vanilla", "Lemon", "Rose"];
+const BATH_BOMB_BOTANICALS = ["Neem", "Turmeric", "Beetroot", "Hibiscus"];
+
 // The three Magnesium Oil Sprays share their content.
 const MAGNESIUM_BN = {
   name: "ম্যাগনেসিয়াম অয়েল স্প্রে",
@@ -457,14 +461,22 @@ const PRODUCTS = [
   },
   // ---- Salves & Balms ----
   {
+    // Renamed from "Pain Relief Salve" (2026-12-20): Balm is the correct name.
+    // Slug changed with it; the old /product/pain-relief-salve address redirects
+    // to the new one (tools/product-pages.js + _redirects + the router alias in
+    // js/script.js). Update any ManyChat automation trigger keyed to the old
+    // ref (see README.MD) to this new slug.
     id: "11",
-    name: "Pain Relief Salve",
-    subtitle: "70g",
-    slug: "pain-relief-salve",
+    name: "Pain Relief Balm",
+    subtitle: "With Cayenne Pepper · 70g",
+    slug: "pain-relief-balm",
     price: 700,
     category: "Salves & Balms",
-    images: ["./images/placeholder.webp"],
-    short: "A topical salve for on-the-go pain relief.",
+    images: ["./images/hayatiq_pain_relief_balm_1.webp", "./images/hayatiq_pain_relief_balm_2.webp"],
+    short: "A topical balm with cayenne pepper for on-the-go pain relief.",
+    seoTitle: "Pain Relief Balm with Cayenne Pepper 70g | HAYATIQ Bangladesh",
+    metaDescription: "Pain Relief Balm with cayenne pepper (70g, ৳700): a topical balm for on-the-go pain relief, handcrafted with intention in Bangladesh. Cash on delivery.",
+    metaKeywords: "pain relief balm, cayenne pepper balm, topical pain relief balm, pain relief balm Bangladesh, natural pain balm, HAYATIQ balm",
     ingredients: [],
     how: [],
     tips: [],
@@ -472,9 +484,9 @@ const PRODUCTS = [
     storage: PLACEHOLDER_STORAGE,
     // Sourced from the product's own name/purpose, not invented usage guidance.
     bn: {
-      name: "পেইন রিলিফ সালভ",
-      subtitle: "৭০ গ্রাম",
-      short: "যেকোনো সময়, যেকোনো জায়গায় ব্যথায় আরামের জন্য ত্বকে লাগানোর সালভ।",
+      name: "পেইন রিলিফ বাম",
+      subtitle: "ক্যায়েন মরিচসহ · ৭০ গ্রাম",
+      short: "যেকোনো সময়, যেকোনো জায়গায় ব্যথায় আরামের জন্য ত্বকে লাগানোর বাম।",
       warns: PLACEHOLDER_WARNS_BN,
       storage: PLACEHOLDER_STORAGE_BN,
     },
@@ -542,7 +554,7 @@ const PRODUCTS = [
       {
         id: "scent",
         label: "Scent",
-        choices: ["Lavender", "Sweet Orange", "Vanilla", "Lemon", "Rose"],
+        choices: BATH_BOMB_SCENTS,
       },
       {
         id: "styleType",
@@ -565,7 +577,7 @@ const PRODUCTS = [
         id: "botanical",
         label: "Botanical",
         showIf: { styleType: "Botanical" },
-        choices: ["Neem", "Turmeric", "Beetroot", "Hibiscus"],
+        choices: BATH_BOMB_BOTANICALS,
       },
     ],
     priceMatrix: {
@@ -583,11 +595,12 @@ const PRODUCTS = [
   {
     id: "13",
     name: "Bath Bomb Set of 3",
+    subtitle: "Pick a scent & botanical for each bomb",
     slug: "bath-bomb-set-of-3",
     price: 600,
     category: "Bath Bombs",
-    images: ["./images/hayatiq_bath_bomb_set_1.webp", "./images/hayatiq_bath_bomb_1.webp" ],
-    short: "A set of 3 botanical bath bombs.",
+    images: ["./images/hayatiq_bath_bomb_set_of_3_2.webp", "./images/hayatiq_bath_bomb_1.webp" ],
+    short: "A set of 3 botanical bath bombs — pick a scent and botanical for each one.",
     ingredients: [],
     how: [],
     tips: [],
@@ -595,9 +608,22 @@ const PRODUCTS = [
     storage: PLACEHOLDER_STORAGE,
     bn: {
       name: "বাথ বম্ব সেট (৩টি)",
-      short: "৩টি ভেষজ বাথ বম্বের সেট।",
+      subtitle: "প্রতিটি বম্বের জন্য সুগন্ধ ও ভেষজ বেছে নিন",
+      short: "৩টি ভেষজ বাথ বম্বের সেট — প্রতিটির জন্য সুগন্ধ ও ভেষজ বেছে নিন।",
       warns: PLACEHOLDER_WARNS_BN,
       storage: PLACEHOLDER_STORAGE_BN,
+      // Option choices (attribute labels like "Scent:" are in js/i18n.js).
+      choices: {
+        "Lavender": "ল্যাভেন্ডার",
+        "Sweet Orange": "মিষ্টি কমলা",
+        "Vanilla": "ভ্যানিলা",
+        "Lemon": "লেবু",
+        "Rose": "গোলাপ",
+        "Neem": "নিম",
+        "Turmeric": "হলুদ",
+        "Beetroot": "বিটরুট",
+        "Hibiscus": "জবা ফুল",
+      },
     },
     concerns: [],
     reviews: [],
@@ -605,6 +631,24 @@ const PRODUCTS = [
     badge: null,
     related: ["12", "14"],
     display_order: 9,
+    // Each bomb is chosen on its own: `group` keeps a bomb's scent and
+    // botanical together on the page and in the order label.
+    attributes: [
+      { id: "scent1", group: "Bath Bomb 1", label: "Scent", choices: BATH_BOMB_SCENTS },
+      { id: "botanical1", group: "Bath Bomb 1", label: "Botanical", choices: BATH_BOMB_BOTANICALS },
+      { id: "scent2", group: "Bath Bomb 2", label: "Scent", choices: BATH_BOMB_SCENTS },
+      { id: "botanical2", group: "Bath Bomb 2", label: "Botanical", choices: BATH_BOMB_BOTANICALS },
+      { id: "scent3", group: "Bath Bomb 3", label: "Scent", choices: BATH_BOMB_SCENTS },
+      { id: "botanical3", group: "Bath Bomb 3", label: "Botanical", choices: BATH_BOMB_BOTANICALS },
+    ],
+    defaultSelections: {
+      scent1: "Lavender",
+      botanical1: "Neem",
+      scent2: "Sweet Orange",
+      botanical2: "Turmeric",
+      scent3: "Rose",
+      botanical3: "Beetroot",
+    },
   },
   // ---- Footsoaks ----
   {
@@ -791,6 +835,181 @@ const PRODUCTS = [
         images: ["./images/hayatiq_biodegradable_floss_1.webp", "./images/hayatiq_biodegradable_floss_2.webp"],
       },
     ],
+  },
+  {
+    // New 2026-12-20. Photos and the copy below are from the product's own
+    // pouch label/infographic (sent by Topu). how/tips still to be written;
+    // the 200g variant reuses the 100g pouch photos (no 200g photo yet).
+    id: "25",
+    name: "Re-mineralizing Toothpowder",
+    slug: "remineralizing-toothpowder",
+    category: "Oral Care",
+    short: "Cleans, freshens and supports oral health. Fluoride-free, plant & mineral based, handcrafted in Bangladesh — in 100g and 200g sizes.",
+    seoTitle: "Re-mineralizing Toothpowder Bangladesh | Fluoride-Free | HAYATIQ",
+    metaDescription: "Re-mineralizing Toothpowder (100g ৳110 / 200g ৳210): fluoride-free, plant & mineral based with calcium carbonate, xylitol, clove and peppermint. Handcrafted in Bangladesh.",
+    metaKeywords: "remineralizing toothpowder, tooth powder Bangladesh, fluoride-free toothpowder, natural tooth powder, calcium carbonate toothpowder, herbal tooth powder, HAYATIQ toothpowder",
+    benefits: ["100% natural ingredients", "Fluoride-free", "Plant & mineral based"],
+    ingredients: [
+      "<b>Calcium Carbonate</b> — with mineral salts, re-mineralizes and strengthens.",
+      "<b>Xylitol</b>",
+      "<b>Baking Soda</b>",
+      "<b>Clove</b> — with peppermint, freshens breath naturally.",
+      "<b>Licorice</b>",
+      "<b>Peppermint</b> — with clove, freshens breath naturally.",
+      "<i>Gentle on enamel: cleans and whitens without harsh abrasives.</i>",
+    ],
+    how: [],
+    tips: [],
+    warns: PLACEHOLDER_WARNS,
+    storage: PLACEHOLDER_STORAGE,
+    bn: {
+      name: "রিমিনারালাইজিং টুথপাউডার",
+      short: "পরিষ্কার করে, সতেজ রাখে ও মুখের স্বাস্থ্যে সহায়তা করে। ফ্লোরাইডমুক্ত, উদ্ভিদ ও খনিজ-ভিত্তিক, বাংলাদেশে হাতে তৈরি — ১০০ গ্রাম ও ২০০ গ্রাম সাইজে।",
+      benefits: ["১০০% প্রাকৃতিক উপাদান", "ফ্লোরাইডমুক্ত", "উদ্ভিদ ও খনিজ-ভিত্তিক"],
+      ingredients: [
+        "<b>ক্যালসিয়াম কার্বনেট</b> — খনিজ লবণের সাথে রি-মিনারালাইজ করে ও মজবুত করে।",
+        "<b>জাইলিটল</b>",
+        "<b>বেকিং সোডা</b>",
+        "<b>লবঙ্গ</b> — পেপারমিন্টের সাথে প্রাকৃতিকভাবে নিঃশ্বাস সতেজ রাখে।",
+        "<b>যষ্টিমধু</b>",
+        "<b>পেপারমিন্ট</b> — লবঙ্গের সাথে প্রাকৃতিকভাবে নিঃশ্বাস সতেজ রাখে।",
+        "<i>এনামেলের জন্য কোমল: কঠোর ঘষামাজা ছাড়াই পরিষ্কার ও সাদা করে।</i>",
+      ],
+      warns: PLACEHOLDER_WARNS_BN,
+      storage: PLACEHOLDER_STORAGE_BN,
+      variants: {
+        "100g": { label: "১০০ গ্রাম", subtitle: "১০০ গ্রাম" },
+        "200g": { label: "২০০ গ্রাম", subtitle: "২০০ গ্রাম" },
+      },
+      addons: {
+        "glass-storage-jar": { name: "কাচের স্টোরেজ জার", note: "১২০ গ্রাম পর্যন্ত ধরে" },
+      },
+    },
+    concerns: [],
+    reviews: [],
+    topSelling: false,
+    badge: "new",
+    related: ["15", "16", "27"],
+    display_order: null,
+    variants: [
+      {
+        id: "100g",
+        label: "100g",
+        default: true,
+        subtitle: "100g",
+        price: 110,
+        images: ["./images/hayatiq_toothpowder_2.webp", "./images/hayatiq_toothpowder_1.webp"],
+      },
+      {
+        id: "200g",
+        label: "200g",
+        default: false,
+        subtitle: "200g",
+        price: 210,
+        images: ["./images/hayatiq_toothpowder_2.webp", "./images/hayatiq_toothpowder_1.webp"],
+      },
+    ],
+    // Add-in (Topu, 2026-12-20): optional extra offered on this product's page
+    // only — not a standalone listing. Ticking it adds ৳90 per unit in the cart
+    // and names the jar in the order. Photo: AI-regenerated from Topu's photo
+    // of the actual jar (same clear glass, white screw lid, no label; dark
+    // backdrop so the jar stands out, "Holds up to 120g" callout kept).
+    addons: [
+      {
+        id: "glass-storage-jar",
+        name: "Glass Storage Jar",
+        note: "Holds up to 120g",
+        price: 90,
+        image: "./images/hayatiq_glass_storage_jar.webp",
+      },
+    ],
+  },
+  {
+    // Combo (2026-12-20): Copper Tongue Scraper + Toothpowder 200g. `combo.items`
+    // lists the component products (id + variantId); js/script.js shows what is
+    // inside and the saving against buying separately. The combo's own `price`
+    // is what the cart charges. Gallery (Topu, 2026-12-20): main photo is the
+    // dedicated duo photo (two 100g pouches = the 200g), then the second duo
+    // photo and each component's own photo. Working name — Topu to confirm.
+    id: "26",
+    name: "Tongue Scraper + Toothpowder Duo",
+    subtitle: "Copper Tongue Scraper + Toothpowder 200g",
+    slug: "tongue-scraper-toothpowder-duo",
+    price: 800,
+    category: "Oral Care",
+    images: ["./images/hayatiq_tongue_scraper_toothpowder_duo_1.webp", "./images/hayatiq_tongue_scraper_toothpowder_duo_2.webp", "./images/hayatiq_copper_tongue_scraper.webp", "./images/hayatiq_toothpowder_1.webp"],
+    short: "Copper Tongue Scraper with Re-mineralizing Toothpowder 200g, together for ৳800 instead of ৳860 bought separately.",
+    seoTitle: "Tongue Scraper + Toothpowder Duo ৳800 | HAYATIQ Bangladesh",
+    metaDescription: "Copper Tongue Scraper + Re-mineralizing Toothpowder 200g duo for ৳800 (৳860 bought separately). Handcrafted oral care from HAYATIQ, cash on delivery in Bangladesh.",
+    metaKeywords: "tongue scraper toothpowder combo, oral care duo Bangladesh, copper tongue scraper combo, toothpowder combo offer, HAYATIQ oral care set",
+    ingredients: [],
+    how: [],
+    tips: [],
+    warns: PLACEHOLDER_WARNS,
+    storage: PLACEHOLDER_STORAGE,
+    bn: {
+      name: "টাং স্ক্র্যাপার + টুথপাউডার ডুয়ো",
+      subtitle: "কপার টাং স্ক্র্যাপার + টুথপাউডার ২০০ গ্রাম",
+      short: "কপার টাং স্ক্র্যাপার ও রিমিনারালাইজিং টুথপাউডার ২০০ গ্রাম একসাথে ৳800 — আলাদা কিনলে ৳860।",
+      warns: PLACEHOLDER_WARNS_BN,
+      storage: PLACEHOLDER_STORAGE_BN,
+    },
+    concerns: [],
+    reviews: [],
+    topSelling: false,
+    badge: "sale",
+    related: ["27", "15", "25"],
+    display_order: null,
+    combo: {
+      items: [
+        { id: "15" },
+        { id: "25", variantId: "200g" },
+      ],
+    },
+  },
+  {
+    // Combo (2026-12-20): scraper + floss (Bottled) + Toothpowder 200g.
+    // topSelling puts it in the homepage Best Sellers carousel with the gold
+    // "Best Seller" badge; listings shuffle per device (3-minute window) (Topu,
+    // 2026-12-20), so nothing is pinned first there. Gallery (Topu, 2026-12-20): main photo is the
+    // dedicated set photo (two 100g pouches = the 200g), then four
+    // thumbnails — the second set photo and each component's own photo.
+    id: "27",
+    name: "Complete Oral Care Set",
+    subtitle: "Scraper + Floss + Toothpowder 200g",
+    slug: "complete-oral-care-set",
+    price: 999,
+    category: "Oral Care",
+    images: ["./images/hayatiq_complete_oral_care_set_3.webp", "./images/hayatiq_complete_oral_care_set_4.webp", "./images/hayatiq_copper_tongue_scraper.webp", "./images/hayatiq_biodegradable_floss_1.webp", "./images/hayatiq_toothpowder_1.webp"],
+    short: "Copper Tongue Scraper, Biodegradable Dental Floss (Bottled) and Re-mineralizing Toothpowder 200g, together for ৳999 instead of ৳1,110 bought separately.",
+    seoTitle: "Complete Oral Care Set ৳999 | Scraper, Floss, Toothpowder | HAYATIQ",
+    metaDescription: "Complete Oral Care Set for ৳999 (৳1,110 separately): Copper Tongue Scraper, Biodegradable Dental Floss (Bottled) and Re-mineralizing Toothpowder 200g. Cash on delivery.",
+    metaKeywords: "complete oral care set, oral care set Bangladesh, tongue scraper floss toothpowder set, natural oral care kit, HAYATIQ oral care set",
+    ingredients: [],
+    how: [],
+    tips: [],
+    warns: PLACEHOLDER_WARNS,
+    storage: PLACEHOLDER_STORAGE,
+    bn: {
+      name: "কমপ্লিট ওরাল কেয়ার সেট",
+      subtitle: "স্ক্র্যাপার + ফ্লস + টুথপাউডার ২০০ গ্রাম",
+      short: "কপার টাং স্ক্র্যাপার, পরিবেশবান্ধব ডেন্টাল ফ্লস (বোতলসহ) ও রিমিনারালাইজিং টুথপাউডার ২০০ গ্রাম একসাথে ৳999 — আলাদা কিনলে ৳1,110।",
+      warns: PLACEHOLDER_WARNS_BN,
+      storage: PLACEHOLDER_STORAGE_BN,
+    },
+    concerns: [],
+    reviews: [],
+    topSelling: true,
+    badge: null,
+    related: ["26", "15", "16"],
+    display_order: 0,
+    combo: {
+      items: [
+        { id: "15" },
+        { id: "16", variantId: "bottled" },
+        { id: "25", variantId: "200g" },
+      ],
+    },
   },
   // ---- Cleaning Supply ----
   {
@@ -1033,14 +1252,47 @@ const PRODUCTS = [
     related: ["20", "18", "21"],
     display_order: null,
   },
+  {
+    // New 2026-12-20. Real photos added same day; ingredients/how/tips
+    // copy still to be written (and bn mirrors) before treating copy as final.
+    id: "24",
+    name: "Sisal Dish Scrubbing Brush",
+    slug: "sisal-dish-scrubbing-brush",
+    price: 490,
+    category: "Cleaning Supply",
+    images: ["./images/hayatiq_sisal_dish_brush_3.webp", "./images/hayatiq_sisal_dish_brush_1.webp", "./images/hayatiq_sisal_dish_brush_2.webp"],
+    short: "A sisal brush for scrubbing dishes.",
+    seoTitle: "Sisal Dish Scrubbing Brush Bangladesh | HAYATIQ",
+    metaDescription: "Sisal Dish Scrubbing Brush (৳490): a natural sisal brush for scrubbing dishes, from HAYATIQ's non-toxic cleaning supply range. Cash on delivery in Bangladesh.",
+    metaKeywords: "sisal dish brush, sisal scrubbing brush, natural dish brush Bangladesh, plastic-free dish brush, eco dish brush, HAYATIQ cleaning",
+    ingredients: [],
+    how: [],
+    tips: [],
+    warns: PLACEHOLDER_WARNS,
+    storage: PLACEHOLDER_STORAGE,
+    bn: {
+      name: "সিসাল ডিশ স্ক্রাবিং ব্রাশ",
+      short: "বাসন মাজার জন্য সিসাল ব্রাশ।",
+      warns: PLACEHOLDER_WARNS_BN,
+      storage: PLACEHOLDER_STORAGE_BN,
+    },
+    concerns: [],
+    reviews: [],
+    topSelling: false,
+    badge: "new",
+    related: ["18", "23"],
+    display_order: null,
+  },
 ];
 
-// Optional per-product `display_order` (number) controls listing order everywhere a
-// product grid/carousel renders — ascending, lowest first (see README.MD). Sorting
-// once here makes every render function that reads PRODUCTS honor it automatically.
-// Unset (null) sorts last, after any product with an explicit order. Ties (equal
-// display_order, or several unset) keep their relative array order — no tie-break
-// needed since Array#sort is stable.
+// Optional per-product `display_order` (number), ascending, lowest first (see
+// README.MD). It orders the catalog itself — related products, the wishlist and
+// the static SEO product list read PRODUCTS in this order. The shop listings
+// (Best Sellers, Shop Our Products, Products page) instead shuffle per device
+// in a rolling 3-minute window (shuffledProducts() in js/script.js), so
+// display_order no longer controls those. Unset (null) sorts last, after any
+// product with an explicit order. Ties (equal display_order, or several unset)
+// keep their relative array order — no tie-break needed since Array#sort is stable.
 PRODUCTS.sort((a, b) => {
   const orderA = typeof a.display_order === "number" ? a.display_order : Infinity;
   const orderB = typeof b.display_order === "number" ? b.display_order : Infinity;

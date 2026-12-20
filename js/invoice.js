@@ -13,6 +13,35 @@ function splitItemLabel(label) {
   return match ? { name: match[1], option: match[2] } : { name: label, option: "" };
 }
 
+// An order line's add-ins, as their own clearly-labelled sub-lines under the
+// product (the line total already includes them). New orders carry them
+// structured (`item.addons`, from orderItems() in js/script.js); the label
+// still names them for email/Telegram, so strip that tail before splitting
+// the product name/option. Older saved orders without the structured copy
+// are parsed back from the label ("… + Add-in: Glass Storage Jar (৳90)").
+function itemAddons(item) {
+  const label = String(item.label || "");
+  const tail = label.split(" + Add-in: ");
+  if (Array.isArray(item.addons) && item.addons.length) return { label: tail[0], addons: item.addons };
+  if (tail.length < 2) return { label, addons: [] };
+  const addons = tail
+    .slice(1)
+    .join(" + ")
+    .split(" + ")
+    .map((part) => {
+      const match = /^(.*) \(৳([\d,]+)\)$/.exec(part.trim());
+      return match ? { name: match[1], price: Number(match[2].replace(/,/g, "")) } : { name: part.trim(), price: null };
+    });
+  return { label: tail[0], addons };
+}
+
+// "Add-in: Glass Storage Jar (Holds up to 120g) × 2 — ৳180"
+function addonLineText(addon, qty) {
+  return `Add-in: ${addon.name}${addon.note ? ` (${addon.note})` : ""} × ${qty}${
+    typeof addon.price === "number" ? ` — ${money(addon.price * qty)}` : ""
+  }`;
+}
+
 function orderDate(order) {
   return new Date(order.createdAt || Date.now()).toLocaleString("en-GB", {
     timeZone: "Asia/Dhaka",
@@ -29,9 +58,12 @@ function invoiceHtml(order) {
   const e = escapeHtml;
   const rows = order.items
     .map((i) => {
-      const { name, option } = splitItemLabel(i.label);
+      const { label, addons } = itemAddons(i);
+      const { name, option } = splitItemLabel(label);
       return `<div class="invoice-row">
-          <div class="invoice-item"><strong>${e(name)}</strong>${option ? `<small>${e(option)}</small>` : ""}<small>${money(i.lineTotal / i.qty)} each</small></div>
+          <div class="invoice-item"><strong>${e(name)}</strong>${option ? `<small>${e(option)}</small>` : ""}${addons
+            .map((a) => `<small class="invoice-addon">${e(addonLineText(a, i.qty))}</small>`)
+            .join("")}<small>${money(i.lineTotal / i.qty)} each</small></div>
           <span class="invoice-qty">× ${i.qty}</span>
           <span class="invoice-amount">${money(i.lineTotal)}</span>
         </div>`;
@@ -247,7 +279,8 @@ async function drawInvoice(order) {
   label("Amount", W - PAD, y + 22, "right");
   y += 34;
   order.items.forEach((item, index) => {
-    const { name, option } = splitItemLabel(item.label);
+    const { label, addons } = itemAddons(item);
+    const { name, option } = splitItemLabel(label);
     let rowY = y + 28;
     wrap(name, 15, 700, ITEM_W).forEach((line, i) => {
       if (i) rowY += 20;
@@ -259,6 +292,13 @@ async function drawInvoice(order) {
     wrap(details, 13, 400, ITEM_W).forEach((line) => {
       rowY += 19;
       text(line, PAD, rowY, 13, { color: C.muted });
+    });
+    // Add-ins get their own indented line(s), same wording as the page invoice.
+    addons.forEach((addon) => {
+      wrap(addonLineText(addon, item.qty), 13, 700, ITEM_W - 18).forEach((line) => {
+        rowY += 19;
+        text(line, PAD + 18, rowY, 13, { weight: 700, color: C.brand });
+      });
     });
     y = rowY + 18;
     if (index < order.items.length - 1) rule(y);

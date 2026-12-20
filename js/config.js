@@ -159,7 +159,7 @@ if (LOCAL_REAL_SENDS && !LOCAL_SWITCHES) {
 } else if (!IS_LIVE) {
   document.body.insertAdjacentHTML(
     "afterbegin",
-    '<div class="test-mode-banner" role="status">TEST MODE: orders, emails and Telegram alerts are not sent</div>'
+    '<div class="test-mode-banner" role="status">TEST MODE: order alerts are not sent</div>'
   );
 }
 

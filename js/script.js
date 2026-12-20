@@ -152,6 +152,13 @@ function navigate() {
 
   if (path.startsWith("/product/")) {
         const slugOrId = decodeURIComponent(path.slice("/product/".length));
+        // Renamed product (2026-12-20): old shared/bookmarked links land on the
+        // new address. On Netlify the 301 in _redirects does this first; this
+        // covers local/preview serving where _redirects is not applied.
+        if (slugOrId === "pain-relief-salve") {
+          history.replaceState(null, "", "/product/pain-relief-balm" + search);
+          return navigate();
+        }
         const product = PRODUCTS.find((p) => p.slug === slugOrId) || PRODUCTS.find((p) => p.id === slugOrId);
         if (!product) {
           renderNotFound(path);
@@ -415,6 +422,156 @@ function photoPendingTile(p, extraClass = "") {
   return `<div class="photo-pending ${extraClass}"><span class="brand-logo" aria-hidden="true"></span><span>${p.name}</span></div>`;
 }
 
+// Combo products (e.g. Complete Oral Care Set) are normal catalog entries whose
+// own `price` is the combo price the cart charges; `combo.items` lists what is
+// inside ({ id, variantId? }) so the page can show the contents and the saving
+// against buying the parts separately, computed live from the catalog.
+function comboItems(p) {
+  if (!p.combo || !Array.isArray(p.combo.items)) return [];
+  return p.combo.items
+    .map((item) => {
+      const part = PRODUCTS.find((x) => x.id === item.id);
+      if (!part) return null;
+      const variant = selectedVariant(part, item.variantId);
+      const display = productDisplay(part, variant.id);
+      const detail = part.variants ? variant.label || variant.subtitle : part.subtitle;
+      const label = `${part.name}${detail ? ` (${detail})` : ""}`;
+      return { part, variant, display, label, detail, price: display.price };
+    })
+    .filter((item) => item && typeof item.price === "number");
+}
+
+function comboSeparateTotal(p) {
+  const items = comboItems(p);
+  return items.length ? items.reduce((sum, item) => sum + item.price, 0) : null;
+}
+
+// "What's inside" box on a combo's product page: each part with its photo
+// (linked), variant and own price, then the separate total and the saving.
+// Empty for non-combo products.
+function comboBoxHTML(p) {
+  const items = comboItems(p);
+  if (!items.length || typeof p.price !== "number") return "";
+  const separate = comboSeparateTotal(p);
+  const saving = separate - p.price;
+  return `<div class="combo-box">
+            <h3>What's inside</h3>
+            <ul>${items
+              .map((item) => {
+                const img = item.display.images && item.display.images[0];
+                return `<li><a class="combo-item" href="/product/${item.part.slug}">${
+                  img
+                    ? `<img class="combo-item-img" loading="lazy" src="${cardImage(img)}" alt="${photoAlt(item.part, item.display)}">`
+                    : ""
+                }<span class="combo-item-text"><span class="combo-item-name">${item.part.name}</span>${
+                  item.detail ? `<span class="combo-item-detail">${item.detail}</span>` : ""
+                }</span></a><span class="combo-item-price">${money(item.price)}</span></li>`;
+              })
+              .join("")}</ul>
+            <div class="combo-box-total"><span>Bought separately</span><span>${money(separate)}</span></div>
+            <div class="combo-box-total combo-box-price"><span>Combo price</span><span>${money(p.price)}</span></div>
+            ${saving > 0 ? `<p class="combo-box-saving">You save ${money(saving)}</p>` : ""}
+          </div>`;
+}
+
+// Add-ins: optional extras offered on one product's page (e.g. a storage jar
+// for the toothpowder), defined as `addons: [{ id, name, note, price, image }]`
+// on that product in js/products.js. They are not catalog products — no listing,
+// page or sitemap entry. Ticking one on the product page stores its id on the
+// cart row (`addons: [id, ...]`), so the same product with and without an
+// add-in stays two separate cart lines, charged per unit.
+function productAddons(p) {
+  return (Array.isArray(p.addons) ? p.addons : []).filter(
+    (a) => a && a.id && a.name && typeof a.price === "number"
+  );
+}
+
+// The add-ins actually on a cart row, resolved against the catalog. Unknown or
+// removed ids are dropped, so an old saved cart can never break or overcharge.
+function cartRowAddons(row, p) {
+  const ids = Array.isArray(row.addons) ? row.addons : [];
+  return productAddons(p).filter((a) => ids.includes(a.id));
+}
+
+function addonKey(ids) {
+  return [...ids].sort().join("+");
+}
+
+function cartRowAddonKey(row, p) {
+  return addonKey(cartRowAddons(row, p).map((a) => a.id));
+}
+
+// What one unit of a cart row costs: the product/variant price plus its add-ins.
+function cartLineUnitPrice(row, item) {
+  return item.display.price + cartRowAddons(row, item.p).reduce((sum, a) => sum + a.price, 0);
+}
+
+// Bangla mode? Read the stored choice directly: the first detail render can
+// run before js/i18n.js (which owns LANG) has loaded.
+function isBangla() {
+  try {
+    return localStorage.getItem("hayatiq_lang") === "bn";
+  } catch (e) {
+    return false;
+  }
+}
+
+// The add-in picker on a product page: one tickable card per add-in, between
+// the description and the buy buttons. Empty for products without add-ins.
+// Tapping the card ticks/unticks it; tapping its photo only opens the photo
+// large (shared image lightbox) and never changes the tick or the price.
+function addonBoxHTML(p, checkedIds) {
+  const addons = productAddons(p);
+  if (!addons.length) return "";
+  return `<div class="addon-box">
+            <h3>Add-in</h3>
+            ${addons
+              .map(
+                (a) => `<label class="addon-option">
+              <input type="checkbox" class="addon-check" value="${a.id}"${
+                  checkedIds.includes(a.id) ? " checked" : ""
+                } onchange="toggleAddon('${p.id}', this)">
+              ${
+                  a.image
+                    ? `<button type="button" class="addon-img-btn" aria-label="${
+                        isBangla()
+                          ? `বড় ছবি দেখুন: ${(p.bn && p.bn.addons && p.bn.addons[a.id] && p.bn.addons[a.id].name) || a.name}`
+                          : `View larger photo of ${a.name}`
+                      }" onclick="event.preventDefault(); event.stopPropagation(); openImageLightbox('${a.image}', this.querySelector('img').currentSrc)"><img class="addon-img" loading="lazy" src="${cardImage(a.image)}" alt=""></button>`
+                    : ""
+                }
+              <span class="addon-text"><span class="addon-name">${a.name}</span>${
+                  a.note ? `<span class="addon-note">${a.note}</span>` : ""
+                }</span>
+              <span class="addon-price">+${money(a.price)}</span>
+            </label>`
+              )
+              .join("")}
+          </div>`;
+}
+
+// Add-in ids ticked on the product page right now.
+function checkedAddonIds() {
+  return Array.from(document.querySelectorAll("#detailWrap .addon-check:checked")).map((el) => el.value);
+}
+
+// Ticking an add-in updates the shown price (base + add-ins) straight away;
+// the choice itself is read again when Add to Cart / Order Now is tapped.
+function toggleAddon(productId) {
+  const p = PRODUCTS.find((x) => x.id === productId);
+  const priceEl = document.getElementById("detailPrice");
+  if (!p || !priceEl) return;
+  const base = Number(detailWrap.dataset.basePrice);
+  if (!Number.isFinite(base)) return;
+  detailWrap.dataset.addons = checkedAddonIds().join(",");
+  const extra = productAddons(p)
+    .filter((a) => checkedAddonIds().includes(a.id))
+    .reduce((sum, a) => sum + a.price, 0);
+  priceEl.innerHTML = `${money(base + extra)}${
+    comboSeparateTotal(p) > base ? ` <s class="price-was">${money(comboSeparateTotal(p))}</s>` : ""
+  }`;
+}
+
 // Owner-assignable badge presets — set a product's `badge` field to one of these
 // keys (see README.MD). Fixed marketing colors, not theme tokens: shoppers expect
 // "Hot"/"New"/"Sale" to look the same regardless of which site palette is active.
@@ -458,7 +615,7 @@ function productCard(p, opts = {}) {
             <div class="product-name">${p.name}</div>
              ${p.attributes ? `<div class="product-subtitle">${p.subtitle}</div>` : (p.variants ? `<div class="product-subtitle">${p.variants.length} variants · ${display.label || display.subtitle}</div>` : (p.subtitle ? `<div class="product-subtitle">${p.subtitle}</div>` : ''))}
             <div class="product-footer">
-               <div class="product-price">${money(display.price)}</div>
+               <div class="product-price">${money(display.price)}${comboSeparateTotal(p) > display.price ? ` <s class="price-was">${money(comboSeparateTotal(p))}</s>` : ""}</div>
                ${!isComingSoon ? `<button class="btn-icon-add" aria-label="${p.attributes ? 'Choose options for' : 'Add'} ${p.name} to cart" onclick="event.preventDefault(); event.stopPropagation(); ${p.attributes ? `goTo('/product/${p.slug}');` : `addToCart('${p.id}', '${selectedId || ''}');`}"><i class="fa-solid ${p.attributes ? 'fa-sliders' : 'fa-cart-plus'}"></i></button>` : ''}
             </div>
           </div>
@@ -466,17 +623,67 @@ function productCard(p, opts = {}) {
       </article>`;
 }
 
+// Per-device listing shuffle (Topu, 2026-12-20): Best Sellers, Shop Our
+// Products and the Products page show a shuffled order instead of the same
+// order to everyone. A random seed + expiry (3 minutes) is kept in
+// localStorage, so refreshes within the 3 minutes show the same shuffle on that
+// device and the next shuffle applies on the first load after it expires —
+// nothing is pinned, and the order never changes while a page is open. Each
+// product's score is a hash of seed + id, so one seed ranks every listing
+// consistently. Related products, wishlist, cart/checkout and the static
+// SEO pages keep the display_order order. If localStorage is blocked, the
+// seed is session-only and the site still renders.
+const SHUFFLE_STORAGE_KEY = "hayatiq_listing_shuffle";
+const SHUFFLE_WINDOW_MS = 180 * 1000;
+let shuffleScores = null;
+
+function listingShuffleSeed() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SHUFFLE_STORAGE_KEY) || "null");
+    if (saved && typeof saved.seed === "number" && saved.expires > Date.now()) return saved.seed;
+    const seed = Math.floor(Math.random() * 4294967296);
+    localStorage.setItem(
+      SHUFFLE_STORAGE_KEY,
+      JSON.stringify({ seed, expires: Date.now() + SHUFFLE_WINDOW_MS })
+    );
+    return seed;
+  } catch (e) {
+    return Math.floor(Math.random() * 4294967296);
+  }
+}
+
+function shuffleScore(seed, id) {
+  let hash = (2166136261 ^ seed) >>> 0;
+  const text = String(id);
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  hash ^= hash >>> 15;
+  hash = Math.imul(hash, 2246822519);
+  hash ^= hash >>> 13;
+  return hash >>> 0;
+}
+
+function shuffledProducts(items) {
+  if (!shuffleScores) {
+    const seed = listingShuffleSeed();
+    shuffleScores = new Map(PRODUCTS.map((p) => [p.id, shuffleScore(seed, p.id)]));
+  }
+  return [...items].sort((a, b) => shuffleScores.get(a.id) - shuffleScores.get(b.id));
+}
+
 // Skips products already shown in the Top Selling carousel just above it, so the
 // homepage shows more of the range instead of the same cards twice.
 function renderFeatured() {
   if (!featuredGrid) return;
   const shown = new Set(topProducts().map((p) => p.id));
-  featuredGrid.innerHTML = PRODUCTS.filter((p) => !shown.has(p.id) && hasRealPhoto(p)).slice(0, 8).map((p) => productCard(p)).join("");
+  featuredGrid.innerHTML = shuffledProducts(PRODUCTS.filter((p) => !shown.has(p.id) && hasRealPhoto(p))).slice(0, 8).map((p) => productCard(p)).join("");
 }
 
 // Opt-in only via `topSelling: true` — no automatic fallback to other live products.
 function topProducts(limit = Infinity) {
-  return PRODUCTS.filter((p) => p.topSelling).slice(0, limit);
+  return shuffledProducts(PRODUCTS.filter((p) => p.topSelling)).slice(0, limit);
 }
 
 function renderTopProducts() {
@@ -559,7 +766,12 @@ function renderProducts(category, concern) {
   let items = PRODUCTS;
   if (category) items = items.filter((p) => p.category === category);
   if (concern) items = items.filter((p) => (p.concerns || []).includes(concern));
-  items = [...items.filter(hasRealPhoto), ...items.filter((p) => !hasRealPhoto(p))];
+  // Shuffled within the filtered set; products still on the placeholder
+  // photo keep their existing place at the end.
+  items = [
+    ...shuffledProducts(items.filter(hasRealPhoto)),
+    ...shuffledProducts(items.filter((p) => !hasRealPhoto(p))),
+  ];
   productsGrid.innerHTML = items.map((p) => productCard(p)).join("");
   productCount.textContent = `${items.length} item${
     items.length !== 1 ? "s" : ""
@@ -635,17 +847,34 @@ function isAttributeVisible(attr, selections) {
   return Object.entries(attr.showIf).every(([k, v]) => selections[k] === v);
 }
 
+function defaultAttributeSelections(p) {
+  const defaults = { ...(p.defaultSelections || {}) };
+  (p.attributes || []).forEach((attr) => {
+    if (!defaults[attr.id]) {
+      const firstChoice = attr.choices[0];
+      defaults[attr.id] = typeof firstChoice === "object" ? firstChoice.label : firstChoice;
+    }
+  });
+  return defaults;
+}
+
+// A saved cart/order row's choices, completed with the defaults: rows saved
+// before a product had options (or with a choice since removed) still read
+// as the default set instead of breaking or showing blanks.
+function savedAttributeSelections(p, selections) {
+  const merged = defaultAttributeSelections(p);
+  (p.attributes || []).forEach((attr) => {
+    const val = selections && selections[attr.id];
+    const known = attr.choices.some((c) => (typeof c === "object" ? c.label : c) === val);
+    if (known) merged[attr.id] = val;
+  });
+  return merged;
+}
+
 function initProductAttributeSelections(p) {
   if (!p.attributes) return {};
   if (!activeProductSelections[p.id]) {
-    const defaults = { ...(p.defaultSelections || {}) };
-    p.attributes.forEach((attr) => {
-      if (!defaults[attr.id]) {
-        const firstChoice = attr.choices[0];
-        defaults[attr.id] = typeof firstChoice === "object" ? firstChoice.label : firstChoice;
-      }
-    });
-    activeProductSelections[p.id] = defaults;
+    activeProductSelections[p.id] = defaultAttributeSelections(p);
   }
   return activeProductSelections[p.id];
 }
@@ -670,30 +899,59 @@ function getProductPrice(p, selections) {
   return p.price;
 }
 
-function formatAttributeSelections(p, selections) {
-  if (!p.attributes || !selections) return p.subtitle || "";
+// The chosen options as readable parts, e.g. one part per group for grouped
+// options (Bath Bomb Set of 3): "Bath Bomb 1: Lavender + Neem".
+function attributeSelectionParts(p, selections) {
   const parts = [];
+  const doneGroups = new Set();
   p.attributes.forEach((attr) => {
     if (!isAttributeVisible(attr, selections)) return;
     const val = selections[attr.id];
     if (!val) return;
+    if (attr.group) {
+      if (doneGroups.has(attr.group)) return;
+      doneGroups.add(attr.group);
+      const values = p.attributes
+        .filter((a) => a.group === attr.group && isAttributeVisible(a, selections) && selections[a.id])
+        .map((a) => selections[a.id]);
+      if (values.length) parts.push({ text: `${attr.group}: ${values.join(" + ")}`, group: attr.group });
+      return;
+    }
     if (attr.id === "styleType") return;
     if (attr.id === "colorLayer") {
       const colorVal = selections.color;
-      parts.push(`Color: ${val}${colorVal ? ` (${colorVal})` : ""}`);
+      parts.push({ text: `Color: ${val}${colorVal ? ` (${colorVal})` : ""}` });
     } else if (attr.id === "color") {
-      if (!selections.colorLayer) parts.push(`Color: ${val}`);
+      if (!selections.colorLayer) parts.push({ text: `Color: ${val}` });
     } else if (attr.id === "botanical") {
-      parts.push(`Botanical: ${val}`);
+      parts.push({ text: `Botanical: ${val}` });
     } else {
-      parts.push(val);
+      parts.push({ text: val });
     }
   });
   if (!selections.size) {
     const weightMatch = (p.subtitle || "").match(/\d+(?:g|ml|kg)\+?/i);
-    if (weightMatch) parts.push(weightMatch[0]);
+    if (weightMatch) parts.push({ text: weightMatch[0] });
   }
-  return parts.join(" · ");
+  return parts;
+}
+
+// One line for cart/order labels: "Bath Bomb 1: Lavender + Neem · Bath Bomb 2: …".
+function formatAttributeSelections(p, selections) {
+  if (!p.attributes || !selections) return p.subtitle || "";
+  return attributeSelectionParts(p, selections)
+    .map((part) => part.text)
+    .join(" · ");
+}
+
+// On the product page, grouped options read one group per line, so changing a
+// choice never rewraps the subtitle and shifts the page up or down. Products
+// without grouped options keep the single-line subtitle (null here).
+function groupedSelectionLines(p, selections) {
+  if (!p.attributes || !selections) return null;
+  const parts = attributeSelectionParts(p, selections);
+  if (!parts.some((part) => part.group)) return null;
+  return parts.map((part) => part.text);
 }
 
 function attributeSelectionsKey(p, selections) {
@@ -733,7 +991,7 @@ function addAttributeProductToCart(productId, sourceBtn) {
   const rawSelections = initProductAttributeSelections(p);
   const selections = getVisibleAttributeSelections(p, rawSelections);
   const key = attributeSelectionsKey(p, selections);
-  addToCart(productId, key, null, true, selections);
+  addToCart(productId, key, null, true, selections, checkedAddonIds());
 }
 
 // "Order Now": put this exact item in the cart (once) and go straight to checkout.
@@ -746,8 +1004,11 @@ function orderNow(productId, variantId) {
     selections = getVisibleAttributeSelections(p, initProductAttributeSelections(p));
     key = attributeSelectionsKey(p, selections);
   }
-  const inCart = getCart().some((i) => i.id === productId && cartRowVariantId(i, p) === key);
-  if (!inCart) addToCart(productId, key, null, false, selections);
+  const addons = checkedAddonIds();
+  const inCart = getCart().some(
+    (i) => i.id === productId && cartRowVariantId(i, p) === key && cartRowAddonKey(i, p) === addonKey(addons)
+  );
+  if (!inCart) addToCart(productId, key, null, false, selections, addons);
   goTo("/checkout");
 }
 
@@ -765,15 +1026,16 @@ function renderDetail(id, variantId = null) {
   let customAttributesHTML = "";
   let finalPrice = display.price;
   let finalSubtitle = display.subtitle;
+  let finalSubtitleLines = null;
 
   if (isGenericCustom) {
     currentSelections = initProductAttributeSelections(p);
     finalPrice = getProductPrice(p, currentSelections);
     finalSubtitle = formatAttributeSelections(p, currentSelections);
+    finalSubtitleLines = groupedSelectionLines(p, currentSelections);
 
-    customAttributesHTML = `
-      <div class="custom-options-wrap" role="group" aria-label="Customize ${p.name}">
-        ${p.attributes.filter((attr) => isAttributeVisible(attr, currentSelections)).map((attr) => {
+    const visibleAttrs = p.attributes.filter((attr) => isAttributeVisible(attr, currentSelections));
+    const optionGroupHTML = (attr) => {
           const selectedVal = currentSelections[attr.id];
           const isTab = attr.id === 'styleType';
 
@@ -807,7 +1069,20 @@ function renderDetail(id, variantId = null) {
               </div>
             </div>
           `;
-        }).join('')}
+    };
+    // Attributes sharing a `group` (Bath Bomb 1/2/3) sit in one titled box.
+    let optionsHTML = "";
+    for (let i = 0; i < visibleAttrs.length; i++) {
+      const attr = visibleAttrs[i];
+      if (!attr.group) { optionsHTML += optionGroupHTML(attr); continue; }
+      const grouped = [];
+      while (i < visibleAttrs.length && visibleAttrs[i].group === attr.group) grouped.push(visibleAttrs[i++]);
+      i--;
+      optionsHTML += `<div class="custom-option-set"><div class="custom-option-set-title">${attr.group}</div>${grouped.map(optionGroupHTML).join("")}</div>`;
+    }
+    customAttributesHTML = `
+      <div class="custom-options-wrap" role="group" aria-label="Customize ${p.name}">
+        ${optionsHTML}
       </div>
     `;
   }
@@ -851,6 +1126,17 @@ function renderDetail(id, variantId = null) {
   const images = display.images || [];
   let activeImageIndex = detailWrap.dataset.productId === p.id ? Number(detailWrap.dataset.imageIndex) || 0 : 0;
   if (activeImageIndex >= images.length) activeImageIndex = 0;
+  // Ticked add-ins survive a re-render of the same product (variant switch),
+  // and the shown price includes them; another product starts unticked.
+  const checkedAddons =
+    detailWrap.dataset.productId === p.id
+      ? (detailWrap.dataset.addons || "").split(",").filter((id) => productAddons(p).some((a) => a.id === id))
+      : [];
+  detailWrap.dataset.addons = checkedAddons.join(",");
+  detailWrap.dataset.basePrice = finalPrice;
+  const addonExtra = productAddons(p)
+    .filter((a) => checkedAddons.includes(a.id))
+    .reduce((sum, a) => sum + a.price, 0);
   detailWrap.dataset.productId = p.id;
   detailWrap.dataset.imageIndex = activeImageIndex;
   // Square photos that swipe, with a "2 / 3" count and a row of square thumbnails below.
@@ -888,7 +1174,7 @@ function renderDetail(id, variantId = null) {
           <div>
             <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">›</span><a href="${categoryPath(p.category)}">${p.category}</a></nav>
             <h1 class="detail-title" style="margin-bottom:.2rem;">${p.name}${p.variants && display.label ? ` ${display.label}` : ""}</h1>
-            ${isGenericCustom ? `<span class="product-subtitle-detail">${finalSubtitle}</span>` : (p.variants ? `<div class="variant-picker" role="group" aria-label="Choose ${p.name} option">
+            ${isGenericCustom ? (finalSubtitleLines ? `<span class="product-subtitle-detail product-subtitle-lines">${finalSubtitleLines.map((line) => `<span class="product-subtitle-line">${line}</span>`).join("")}</span>` : `<span class="product-subtitle-detail">${finalSubtitle}</span>`) : (p.variants ? `<div class="variant-picker" role="group" aria-label="Choose ${p.name} option">
                  <span>Choose an option</span>
                  <div class="variant-badges">
                    ${p.variants.map((v) => `<button type="button" class="variant-badge${v.id === selectedId ? " active" : ""}" aria-pressed="${v.id === selectedId}" onclick="chooseProductVariant('${p.id}', '${v.id}', '${v.label || v.subtitle}')">${v.label || v.subtitle}</button>`).join("")}
@@ -896,10 +1182,11 @@ function renderDetail(id, variantId = null) {
                </div>` : (p.subtitle ? `<span class="product-subtitle-detail">${p.subtitle}</span>` : ''))}
             ${p.variants && !isGenericCustom ? `<span class="product-subtitle-detail">${display.subtitle}</span>` : ""}
             <div class="product-price detail-price" id="detailPrice">${money(
-               finalPrice
-            )}</div>
+               finalPrice + addonExtra
+            )}${comboSeparateTotal(p) > finalPrice ? ` <s class="price-was">${money(comboSeparateTotal(p))}</s>` : ""}</div>
             ${customAttributesHTML}
             <p class="muted">${p.short}</p>
+            ${comboBoxHTML(p)}
             ${
               p.benefits && p.benefits.length
                 ? `<ul class="benefit-list">${p.benefits
@@ -917,11 +1204,12 @@ function renderDetail(id, variantId = null) {
                 : ""
             }
           </div>
+          ${addonBoxHTML(p, checkedAddons)}
           <div class="detail-actions">
             <button class="btn button-primary detail-order-now" onclick="event.preventDefault(); orderNow('${p.id}', '${selectedId || ''}');">Order Now</button>
              ${isGenericCustom
                ? `<button class="btn button-ghost" onclick="event.preventDefault(); addAttributeProductToCart('${p.id}', this);">Add to Cart</button>`
-               : `<button class="btn button-ghost" onclick="event.preventDefault(); addToCart('${p.id}', '${selectedId || ''}');">Add to Cart</button>`
+               : `<button class="btn button-ghost" onclick="event.preventDefault(); addToCart('${p.id}', '${selectedId || ''}', null, true, null, checkedAddonIds());">Add to Cart</button>`
              }
             <a class="btn button-ghost" href="https://m.me/hayatiq.life?ref=${p.slug}" target="_blank" rel="noopener"><i class="fa-brands fa-facebook-messenger"></i> Ask a Question</a>
             <button class="wishlist-toggle wishlist-toggle-inline ${isWishlisted(p.id) ? 'active' : ''}" data-id="${p.id}" aria-label="Add to wishlist" onclick="event.preventDefault(); toggleWishlist('${p.id}');"><i class="fa-solid fa-heart"></i></button>
@@ -1138,7 +1426,7 @@ function cartProduct(row) {
   const p = PRODUCTS.find((x) => x.id === row.id);
   if (!p) return null;
   if (p.attributes) {
-    const selections = row.selections || initProductAttributeSelections(p);
+    const selections = savedAttributeSelections(p, row.selections);
     const price = getProductPrice(p, selections);
     const subtitle = formatAttributeSelections(p, selections);
     return {
@@ -1158,26 +1446,46 @@ function cartProduct(row) {
 }
 
 function cartRowVariantId(row, p) {
-  if (p.attributes) return row.variantId || null;
+  if (p.attributes) return row.variantId || attributeSelectionsKey(p, savedAttributeSelections(p, row.selections));
   return p.variants ? (row.variantId || selectedVariant(p).id) : null;
 }
 
-// Readable name for a cart line, e.g. "Bath Bomb (Round · Lavender · 100g)".
-function cartLineLabel(p, variantId, selections) {
-  if (p.attributes && selections) return `${p.name} (${formatAttributeSelections(p, selections)})`;
-  if (variantId && p.variants) {
+// Readable name for a cart line, e.g. "Bath Bomb (Round · Lavender · 100g)";
+// ticked add-ins are named too, e.g. "… + Glass Storage Jar".
+function cartLineLabel(p, variantId, selections, addonIds = []) {
+  let label;
+  if (p.attributes && selections) label = `${p.name} (${formatAttributeSelections(p, selections)})`;
+  else if (variantId && p.variants) {
     const v = selectedVariant(p, variantId);
-    return `${p.name} (${v.label || v.subtitle})`;
-  }
-  return p.subtitle ? `${p.name} (${p.subtitle})` : p.name;
+    label = `${p.name} (${v.label || v.subtitle})`;
+  } else label = p.subtitle ? `${p.name} (${p.subtitle})` : p.name;
+  const addons = productAddons(p).filter((a) => addonIds.includes(a.id));
+  if (addons.length) label += ` + ${addons.map((a) => a.name).join(" + ")}`;
+  return label;
 }
 
-function addToCart(id, variantId = null, redirect = null, showToast = true, selections = null) {
+// One cart line is product + variant/choices + ticked add-ins: the same
+// product with and without an add-in (or with different ones) never merges.
+function findCartLine(cart, id, variantKey, addonsKey) {
+  const p = PRODUCTS.find((x) => x.id === id);
+  if (!p) return null;
+  return (
+    cart.find(
+      (i) => i.id === id && cartRowVariantId(i, p) === variantKey && cartRowAddonKey(i, p) === addonsKey
+    ) || null
+  );
+}
+
+function addToCart(id, variantId = null, redirect = null, showToast = true, selections = null, addonIds = []) {
   const cart = getCart();
   const p = PRODUCTS.find((x) => x.id === id);
   if (!p) return;
   const resolvedVariantId = variantIdFor(p, variantId);
-  const item = cart.find((i) => i.id === id && cartRowVariantId(i, p) === resolvedVariantId);
+  // Only add-ins this product actually offers can land on the row.
+  const addons = productAddons(p)
+    .filter((a) => (addonIds || []).includes(a.id))
+    .map((a) => a.id);
+  const item = findCartLine(cart, id, resolvedVariantId, addonKey(addons));
   if (item){
     if (item.qty >= 99) {
       toast("Maximum quantity reached");
@@ -1189,10 +1497,11 @@ function addToCart(id, variantId = null, redirect = null, showToast = true, sele
     id,
     ...(resolvedVariantId ? { variantId: resolvedVariantId } : {}),
     ...(selections ? { selections } : {}),
+    ...(addons.length ? { addons } : {}),
     qty: 1
   });
   setCart(cart);
-  const label = cartLineLabel(p, resolvedVariantId, selections);
+  const label = cartLineLabel(p, resolvedVariantId, selections, addons);
   if (typeof trackCartAction === "function") trackCartAction("add_to_cart", { product: label });
   trackEvent("add_to_cart", { product: label });
   bumpCart();
@@ -1208,9 +1517,9 @@ function bumpCart() {
   });
 }
 
-function removeFromCart(id, variantId = null) {
+function removeFromCart(id, variantId = null, addonsKey = "") {
   const p = PRODUCTS.find((x) => x.id === id);
-  if (typeof trackCartAction === "function") trackCartAction("remove_from_cart", { product: p ? cartLineLabel(p, variantId || null) : id });
+  if (typeof trackCartAction === "function") trackCartAction("remove_from_cart", { product: p ? cartLineLabel(p, variantId || null, null, addonsKey ? addonsKey.split("+") : []) : id });
   if (!p) {
     setCart(getCart().filter((i) => i.id !== id));
     return;
@@ -1218,9 +1527,11 @@ function removeFromCart(id, variantId = null) {
   const resolvedVariantId = variantIdFor(p, variantId);
   setCart(getCart().filter((i) => {
     if (i.id !== id) return true;
+    // Keep every other line of this product: different variant, choices or add-ins.
+    if (cartRowAddonKey(i, p) !== addonsKey) return true;
     if (p.attributes) {
       if (!resolvedVariantId) return false;
-      return (i.variantId || null) !== resolvedVariantId;
+      return cartRowVariantId(i, p) !== resolvedVariantId;
     }
     return p.variants && cartRowVariantId(i, p) !== resolvedVariantId;
   }));
@@ -1310,7 +1621,7 @@ function updateFloatingCartButton() {
   const count = cart.reduce((n, i) => n + i.qty, 0);
   const total = cart.reduce((sum, row) => {
     const item = cartProduct(row);
-    return item ? sum + item.display.price * row.qty : sum;
+    return item ? sum + cartLineUnitPrice(row, item) * row.qty : sum;
   }, 0);
   countEl.textContent = `${count} item${count === 1 ? "" : "s"}`;
   totalEl.textContent = money(total);
@@ -1333,41 +1644,41 @@ function updateFloatingCartButton() {
   document.body.classList.toggle("has-cart-bar", !hide || showOrderBar);
 }
 
-function updateQty(id, variantId, qty) {
+function updateQty(id, variantId, qty, addonsKey = "") {
   qty = Math.max(1, Math.min(99, Number(qty) || 1));
   const cart = getCart();
   const p = PRODUCTS.find((x) => x.id === id);
   const resolvedVariantId = p ? variantIdFor(p, variantId) : null;
-  const item = cart.find((i) => i.id === id && cartRowVariantId(i, p) === resolvedVariantId);
+  const item = findCartLine(cart, id, resolvedVariantId, addonsKey);
   if (!item) return;
   item.qty = qty;
   setCart(cart);
 }
-function incQty(id, variantId = null) {
+function incQty(id, variantId = null, addonsKey = "") {
   const cart = getCart();
   const p = PRODUCTS.find((x) => x.id === id);
   const resolvedVariantId = p ? variantIdFor(p, variantId) : null;
-  const item = cart.find((i) => i.id === id && cartRowVariantId(i, p) === resolvedVariantId);
+  const item = findCartLine(cart, id, resolvedVariantId, addonsKey);
   if (!item) return;
   item.qty = Math.min(99, (item.qty || 1) + 1);
   setCart(cart);
 }
-function decQty(id, variantId = null) {
+function decQty(id, variantId = null, addonsKey = "") {
   const cart = getCart();
   const p = PRODUCTS.find((x) => x.id === id);
   const resolvedVariantId = p ? variantIdFor(p, variantId) : null;
-  const item = cart.find((i) => i.id === id && cartRowVariantId(i, p) === resolvedVariantId);
+  const item = findCartLine(cart, id, resolvedVariantId, addonsKey);
   if (!item) return;
   item.qty = Math.max(1, (item.qty || 1) - 1);
   setCart(cart);
 }
 
-function qtyControlsHTML(id, variantId, qty) {
+function qtyControlsHTML(id, variantId, qty, addonsKey = "") {
   const variantArg = variantId || "";
   return `<div class="qty" aria-label="Quantity controls">
-      <button type="button" onclick="decQty('${id}', '${variantArg}')" aria-label="Decrease quantity">−</button>
-      <input type="number" min="1" max="99" value="${qty}" onchange="updateQty('${id}', '${variantArg}', this.value)" />
-      <button type="button" onclick="incQty('${id}', '${variantArg}')" aria-label="Increase quantity">+</button>
+      <button type="button" onclick="decQty('${id}', '${variantArg}', '${addonsKey}')" aria-label="Decrease quantity">−</button>
+      <input type="number" min="1" max="99" value="${qty}" onchange="updateQty('${id}', '${variantArg}', this.value, '${addonsKey}')" />
+      <button type="button" onclick="incQty('${id}', '${variantArg}', '${addonsKey}')" aria-label="Increase quantity">+</button>
     </div>`;
 }
 
@@ -1382,20 +1693,27 @@ function cartRowHTML(row, p) {
   }
   const { display, variant } = cartItem;
   // Keep the stored variant ID so stale variants can still be removed.
-  const variantId = p?.attributes ? (row.variantId || "") : (p?.variants ? (row.variantId || variant.id) : "");
+  const variantId = p?.attributes ? cartRowVariantId(row, p) : (p?.variants ? (row.variantId || variant.id) : "");
   const subtitleText = p?.attributes
     ? display.subtitle
     : `${p?.variants ? `${variant.label} · ` : ""}${display.subtitle || ""}`;
+  const addons = cartRowAddons(row, cartItem.p);
+  const addonsKey = cartRowAddonKey(row, cartItem.p);
   return `<div class="cart-line">
       <img class="cart-line-img" loading="lazy" src="${cardImage(display.images[0])}" alt="${display.name}">
       <div class="cart-line-info">
         <div class="cart-line-top">
-          <div class="cart-line-name">${display.name}${subtitleText ? `<small>${subtitleText}</small>` : ""}</div>
-          <button type="button" class="cart-line-remove" aria-label="Remove ${display.name}" onclick="event.preventDefault(); event.stopPropagation(); removeFromCart('${row.id}', '${variantId}')">✕</button>
+          <div class="cart-line-name">${display.name}${subtitleText ? `<small>${subtitleText}</small>` : ""}${addons
+            .map(
+              (a) =>
+                `<small class="cart-line-addon">Add-in: ${a.name}${a.note ? ` (${a.note})` : ""} × ${row.qty} — ${money(a.price * row.qty)}</small>`
+            )
+            .join("")}</div>
+          <button type="button" class="cart-line-remove" aria-label="Remove ${display.name}" onclick="event.preventDefault(); event.stopPropagation(); removeFromCart('${row.id}', '${variantId}', '${addonsKey}')">✕</button>
         </div>
         <div class="cart-line-bottom">
-          ${qtyControlsHTML(row.id, variantId, row.qty)}
-          <strong>${money(display.price * row.qty)}</strong>
+          ${qtyControlsHTML(row.id, variantId, row.qty, addonsKey)}
+          <strong>${money(cartLineUnitPrice(row, cartItem) * row.qty)}</strong>
         </div>
       </div>
     </div>`;
@@ -1423,7 +1741,7 @@ function renderCart() {
     .join("");
   const total = list.reduce((sum, row) => {
     const item = cartProduct(row);
-    return item ? sum + item.display.price * row.qty : sum;
+    return item ? sum + cartLineUnitPrice(row, item) * row.qty : sum;
   }, 0);
   document.getElementById("cartTotal").textContent = money(total);
 }
@@ -1447,7 +1765,7 @@ function renderCartDrawer() {
     .join("");
   const total = list.reduce((sum, row) => {
     const item = cartProduct(row);
-    return item ? sum + item.display.price * row.qty : sum;
+    return item ? sum + cartLineUnitPrice(row, item) * row.qty : sum;
   }, 0);
   totalEl.textContent = money(total);
 }
@@ -1495,6 +1813,7 @@ document.addEventListener("keydown", (e) => {
 // the new one has loaded. `shown` is the copy already on the page (the product photo's
 // phone-size copy): it appears at once, then the full-size file replaces it once loaded.
 let lightboxPhoto = "";
+let lightboxOpener = null;
 function openImageLightbox(src, shown) {
   const modal = document.getElementById("imageLightbox");
   const img = document.getElementById("imageLightboxImg");
@@ -1513,14 +1832,20 @@ function openImageLightbox(src, shown) {
   modal.classList.add("open");
   modal.setAttribute("aria-hidden", "false");
   document.body.classList.add("drawer-open");
+  lightboxOpener = document.activeElement;
+  const closeBtn = modal.querySelector(".image-lightbox-close");
+  closeBtn && closeBtn.focus();
 }
 function closeImageLightbox() {
   const modal = document.getElementById("imageLightbox");
   if (!modal) return;
+  const wasOpen = modal.classList.contains("open");
   lightboxPhoto = "";
   modal.classList.remove("open");
   modal.setAttribute("aria-hidden", "true");
   document.body.classList.remove("drawer-open");
+  if (wasOpen && lightboxOpener && lightboxOpener.focus) lightboxOpener.focus();
+  lightboxOpener = null;
 }
   function renderHowToUseTags(howToUseItems, note) {
     if (!howToUseItems || howToUseItems.length === 0) return '';
@@ -1573,7 +1898,24 @@ function orderItems() {
     if (p.attributes) label += ` (${display.subtitle})`;
     else if (p.variants) label += ` (${variant.label || variant.subtitle} · ${display.subtitle})`;
     else if (display.subtitle) label += ` (${display.subtitle})`;
-    return { label, qty: row.qty, unitPrice: display.price, lineTotal: display.price * row.qty };
+    // A combo order names its parts, so packing never has to guess what is inside.
+    const parts = comboItems(p);
+    if (parts.length) label += ` [${parts.map((item) => item.label).join(" + ")}]`;
+    // Ticked add-ins are named with their price, and charged per unit.
+    const addons = cartRowAddons(row, p);
+    if (addons.length) label += ` + Add-in: ${addons.map((a) => `${a.name} (${money(a.price)})`).join(" + ")}`;
+    const unitPrice = cartLineUnitPrice(row, item);
+    return {
+      label,
+      qty: row.qty,
+      unitPrice,
+      lineTotal: unitPrice * row.qty,
+      // Structured copy for the invoice/My Orders, which render each add-in as
+      // its own sub-line instead of parsing it back out of the label.
+      ...(addons.length
+        ? { addons: addons.map((a) => ({ name: a.name, ...(a.note ? { note: a.note } : {}), price: a.price })) }
+        : {}),
+    };
   }).filter(Boolean);
 }
 
@@ -1830,7 +2172,7 @@ function updateMyOrdersLinks() {
 }
 
 function orderSignature(phone, cart) {
-  const rows = cart.map((r) => `${r.id}:${r.variantId || ""}:${r.qty}`).sort().join(",");
+  const rows = cart.map((r) => `${r.id}:${r.variantId || ""}:${(r.addons || []).join("+")}:${r.qty}`).sort().join(",");
   let hash = 5381;
   for (const ch of `${phone}|${rows}`) hash = ((hash * 33) ^ ch.charCodeAt(0)) >>> 0;
   return hash.toString(36);
@@ -1846,9 +2188,9 @@ function saveMyOrder(order, cart, test) {
   const entry = {
     id: order.id,
     createdAt: order.createdAt,
-    items: order.items.map(({ label, qty, lineTotal }) => ({ label, qty, lineTotal })),
+    items: order.items.map(({ label, qty, lineTotal, addons }) => ({ label, qty, lineTotal, ...(addons ? { addons } : {}) })),
     total: order.total,
-    cart: cart.map(({ id, variantId, selections, qty }) => ({ id, variantId, selections, qty })),
+    cart: cart.map(({ id, variantId, selections, addons, qty }) => ({ id, variantId, selections, ...(addons ? { addons } : {}), qty })),
     sig: orderSignature(order.phone, cart),
     ...(test ? { test: true } : {}),
   };
@@ -1872,7 +2214,7 @@ function orderAgain(id) {
     if (!p || !isLiveProduct(p)) return;
     if (p.variants && !p.variants.some((v) => v.id === row.variantId)) return;
     const key = cartRowVariantId(row, p);
-    const existing = cart.find((i) => i.id === row.id && cartRowVariantId(i, p) === key);
+    const existing = findCartLine(cart, row.id, key, cartRowAddonKey(row, p));
     if (existing) existing.qty = Math.min(99, existing.qty + row.qty);
     else cart.push({ ...row });
     added += 1;
@@ -1910,7 +2252,14 @@ function renderMyOrders() {
             <span class="my-order-date">${e(orderDate(o))}</span>
           </div>
           <ul class="my-order-items">
-            ${o.items.map((i) => `<li><span>${e(i.label)}</span><span>× ${i.qty}</span></li>`).join("")}
+            ${o.items
+              .map((i) => {
+                const { label, addons } = itemAddons(i);
+                return `<li><span>${e(label)}${addons
+                  .map((a) => `<small class="my-order-addon">${e(addonLineText(a, i.qty))}</small>`)
+                  .join("")}</span><span>× ${i.qty}</span></li>`;
+              })
+              .join("")}
           </ul>
           <div class="my-order-total"><span>Total</span><strong>${money(o.total)}</strong></div>
           <div class="my-order-actions">
