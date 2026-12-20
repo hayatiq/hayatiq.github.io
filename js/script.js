@@ -772,17 +772,34 @@ function isAttributeVisible(attr, selections) {
   return Object.entries(attr.showIf).every(([k, v]) => selections[k] === v);
 }
 
+function defaultAttributeSelections(p) {
+  const defaults = { ...(p.defaultSelections || {}) };
+  (p.attributes || []).forEach((attr) => {
+    if (!defaults[attr.id]) {
+      const firstChoice = attr.choices[0];
+      defaults[attr.id] = typeof firstChoice === "object" ? firstChoice.label : firstChoice;
+    }
+  });
+  return defaults;
+}
+
+// A saved cart/order row's choices, completed with the defaults: rows saved
+// before a product had options (or with a choice since removed) still read
+// as the default set instead of breaking or showing blanks.
+function savedAttributeSelections(p, selections) {
+  const merged = defaultAttributeSelections(p);
+  (p.attributes || []).forEach((attr) => {
+    const val = selections && selections[attr.id];
+    const known = attr.choices.some((c) => (typeof c === "object" ? c.label : c) === val);
+    if (known) merged[attr.id] = val;
+  });
+  return merged;
+}
+
 function initProductAttributeSelections(p) {
   if (!p.attributes) return {};
   if (!activeProductSelections[p.id]) {
-    const defaults = { ...(p.defaultSelections || {}) };
-    p.attributes.forEach((attr) => {
-      if (!defaults[attr.id]) {
-        const firstChoice = attr.choices[0];
-        defaults[attr.id] = typeof firstChoice === "object" ? firstChoice.label : firstChoice;
-      }
-    });
-    activeProductSelections[p.id] = defaults;
+    activeProductSelections[p.id] = defaultAttributeSelections(p);
   }
   return activeProductSelections[p.id];
 }
@@ -810,10 +827,22 @@ function getProductPrice(p, selections) {
 function formatAttributeSelections(p, selections) {
   if (!p.attributes || !selections) return p.subtitle || "";
   const parts = [];
+  const doneGroups = new Set();
   p.attributes.forEach((attr) => {
     if (!isAttributeVisible(attr, selections)) return;
     const val = selections[attr.id];
     if (!val) return;
+    // Grouped options (Bath Bomb Set of 3) read per group, e.g.
+    // "Bath Bomb 1: Lavender + Neem · Bath Bomb 2: Rose + Hibiscus".
+    if (attr.group) {
+      if (doneGroups.has(attr.group)) return;
+      doneGroups.add(attr.group);
+      const values = p.attributes
+        .filter((a) => a.group === attr.group && isAttributeVisible(a, selections) && selections[a.id])
+        .map((a) => selections[a.id]);
+      if (values.length) parts.push(`${attr.group}: ${values.join(" + ")}`);
+      return;
+    }
     if (attr.id === "styleType") return;
     if (attr.id === "colorLayer") {
       const colorVal = selections.color;
@@ -911,9 +940,8 @@ function renderDetail(id, variantId = null) {
     finalPrice = getProductPrice(p, currentSelections);
     finalSubtitle = formatAttributeSelections(p, currentSelections);
 
-    customAttributesHTML = `
-      <div class="custom-options-wrap" role="group" aria-label="Customize ${p.name}">
-        ${p.attributes.filter((attr) => isAttributeVisible(attr, currentSelections)).map((attr) => {
+    const visibleAttrs = p.attributes.filter((attr) => isAttributeVisible(attr, currentSelections));
+    const optionGroupHTML = (attr) => {
           const selectedVal = currentSelections[attr.id];
           const isTab = attr.id === 'styleType';
 
@@ -947,7 +975,20 @@ function renderDetail(id, variantId = null) {
               </div>
             </div>
           `;
-        }).join('')}
+    };
+    // Attributes sharing a `group` (Bath Bomb 1/2/3) sit in one titled box.
+    let optionsHTML = "";
+    for (let i = 0; i < visibleAttrs.length; i++) {
+      const attr = visibleAttrs[i];
+      if (!attr.group) { optionsHTML += optionGroupHTML(attr); continue; }
+      const grouped = [];
+      while (i < visibleAttrs.length && visibleAttrs[i].group === attr.group) grouped.push(visibleAttrs[i++]);
+      i--;
+      optionsHTML += `<div class="custom-option-set"><div class="custom-option-set-title">${attr.group}</div>${grouped.map(optionGroupHTML).join("")}</div>`;
+    }
+    customAttributesHTML = `
+      <div class="custom-options-wrap" role="group" aria-label="Customize ${p.name}">
+        ${optionsHTML}
       </div>
     `;
   }
@@ -1291,7 +1332,7 @@ function cartProduct(row) {
   const p = PRODUCTS.find((x) => x.id === row.id);
   if (!p) return null;
   if (p.attributes) {
-    const selections = row.selections || initProductAttributeSelections(p);
+    const selections = savedAttributeSelections(p, row.selections);
     const price = getProductPrice(p, selections);
     const subtitle = formatAttributeSelections(p, selections);
     return {
@@ -1311,7 +1352,7 @@ function cartProduct(row) {
 }
 
 function cartRowVariantId(row, p) {
-  if (p.attributes) return row.variantId || null;
+  if (p.attributes) return row.variantId || attributeSelectionsKey(p, savedAttributeSelections(p, row.selections));
   return p.variants ? (row.variantId || selectedVariant(p).id) : null;
 }
 
@@ -1396,7 +1437,7 @@ function removeFromCart(id, variantId = null, addonsKey = "") {
     if (cartRowAddonKey(i, p) !== addonsKey) return true;
     if (p.attributes) {
       if (!resolvedVariantId) return false;
-      return (i.variantId || null) !== resolvedVariantId;
+      return cartRowVariantId(i, p) !== resolvedVariantId;
     }
     return p.variants && cartRowVariantId(i, p) !== resolvedVariantId;
   }));
@@ -1558,7 +1599,7 @@ function cartRowHTML(row, p) {
   }
   const { display, variant } = cartItem;
   // Keep the stored variant ID so stale variants can still be removed.
-  const variantId = p?.attributes ? (row.variantId || "") : (p?.variants ? (row.variantId || variant.id) : "");
+  const variantId = p?.attributes ? cartRowVariantId(row, p) : (p?.variants ? (row.variantId || variant.id) : "");
   const subtitleText = p?.attributes
     ? display.subtitle
     : `${p?.variants ? `${variant.label} · ` : ""}${display.subtitle || ""}`;

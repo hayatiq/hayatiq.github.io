@@ -19,6 +19,10 @@ const PLACEHOLDER_STORAGE = ["Store in a cool, dry place, away from direct sunli
 const PLACEHOLDER_WARNS_BN = ["সম্পূর্ণ উপাদান তালিকা ও ব্যবহারের নিয়ম শীঘ্রই যোগ হবে — অর্ডারের আগে কোনো প্রশ্ন থাকলে ফেসবুকে মেসেজ করুন।"];
 const PLACEHOLDER_STORAGE_BN = ["ঠান্ডা, শুকনো জায়গায় রাখুন — সরাসরি রোদ থেকে দূরে এবং শিশুদের নাগালের বাইরে।"];
 
+// The Bath Bomb and the Bath Bomb Set of 3 offer the same scents and botanicals.
+const BATH_BOMB_SCENTS = ["Lavender", "Sweet Orange", "Vanilla", "Lemon", "Rose"];
+const BATH_BOMB_BOTANICALS = ["Neem", "Turmeric", "Beetroot", "Hibiscus"];
+
 // The three Magnesium Oil Sprays share their content.
 const MAGNESIUM_BN = {
   name: "ম্যাগনেসিয়াম অয়েল স্প্রে",
@@ -550,7 +554,7 @@ const PRODUCTS = [
       {
         id: "scent",
         label: "Scent",
-        choices: ["Lavender", "Sweet Orange", "Vanilla", "Lemon", "Rose"],
+        choices: BATH_BOMB_SCENTS,
       },
       {
         id: "styleType",
@@ -573,7 +577,7 @@ const PRODUCTS = [
         id: "botanical",
         label: "Botanical",
         showIf: { styleType: "Botanical" },
-        choices: ["Neem", "Turmeric", "Beetroot", "Hibiscus"],
+        choices: BATH_BOMB_BOTANICALS,
       },
     ],
     priceMatrix: {
@@ -591,11 +595,12 @@ const PRODUCTS = [
   {
     id: "13",
     name: "Bath Bomb Set of 3",
+    subtitle: "Pick a scent & botanical for each bomb",
     slug: "bath-bomb-set-of-3",
     price: 600,
     category: "Bath Bombs",
     images: ["./images/hayatiq_bath_bomb_set_of_3.webp", "./images/hayatiq_bath_bomb_1.webp" ],
-    short: "A set of 3 botanical bath bombs.",
+    short: "A set of 3 botanical bath bombs — pick a scent and botanical for each one.",
     ingredients: [],
     how: [],
     tips: [],
@@ -603,9 +608,22 @@ const PRODUCTS = [
     storage: PLACEHOLDER_STORAGE,
     bn: {
       name: "বাথ বম্ব সেট (৩টি)",
-      short: "৩টি ভেষজ বাথ বম্বের সেট।",
+      subtitle: "প্রতিটি বম্বের জন্য সুগন্ধ ও ভেষজ বেছে নিন",
+      short: "৩টি ভেষজ বাথ বম্বের সেট — প্রতিটির জন্য সুগন্ধ ও ভেষজ বেছে নিন।",
       warns: PLACEHOLDER_WARNS_BN,
       storage: PLACEHOLDER_STORAGE_BN,
+      // Option choices (attribute labels like "Scent:" are in js/i18n.js).
+      choices: {
+        "Lavender": "ল্যাভেন্ডার",
+        "Sweet Orange": "মিষ্টি কমলা",
+        "Vanilla": "ভ্যানিলা",
+        "Lemon": "লেবু",
+        "Rose": "গোলাপ",
+        "Neem": "নিম",
+        "Turmeric": "হলুদ",
+        "Beetroot": "বিটরুট",
+        "Hibiscus": "জবা ফুল",
+      },
     },
     concerns: [],
     reviews: [],
@@ -613,6 +631,24 @@ const PRODUCTS = [
     badge: null,
     related: ["12", "14"],
     display_order: 9,
+    // Each bomb is chosen on its own: `group` keeps a bomb's scent and
+    // botanical together on the page and in the order label.
+    attributes: [
+      { id: "scent1", group: "Bath Bomb 1", label: "Scent", choices: BATH_BOMB_SCENTS },
+      { id: "botanical1", group: "Bath Bomb 1", label: "Botanical", choices: BATH_BOMB_BOTANICALS },
+      { id: "scent2", group: "Bath Bomb 2", label: "Scent", choices: BATH_BOMB_SCENTS },
+      { id: "botanical2", group: "Bath Bomb 2", label: "Botanical", choices: BATH_BOMB_BOTANICALS },
+      { id: "scent3", group: "Bath Bomb 3", label: "Scent", choices: BATH_BOMB_SCENTS },
+      { id: "botanical3", group: "Bath Bomb 3", label: "Botanical", choices: BATH_BOMB_BOTANICALS },
+    ],
+    defaultSelections: {
+      scent1: "Lavender",
+      botanical1: "Neem",
+      scent2: "Sweet Orange",
+      botanical2: "Turmeric",
+      scent3: "Rose",
+      botanical3: "Beetroot",
+    },
   },
   // ---- Footsoaks ----
   {
