@@ -276,8 +276,10 @@ Copy an existing product of the same kind and change it, or start from this exam
   `attributes` (each with `id`, `label`, `choices`, and optional `showIf` to show it only after
   another choice), `defaultSelections`, and `priceMatrix` for choices that cost more. The Bath
   Bomb (`id: "12"`) is the working example to copy. Attributes may also carry a `group`
-  (e.g. `"Bath Bomb 1"`): grouped attributes sit in one titled box on the product page and read
-  per group in the cart/checkout/invoice/order label ("Bath Bomb 1: Lavender + Neem · …").
+  (e.g. `"Bath Bomb 1"`): grouped attributes sit in one titled box on the product page, read
+  per group in the cart/checkout/invoice/order label ("Bath Bomb 1: Lavender + Neem · …"), and
+  show one group per line in the subtitle under the product title, so changing a choice never
+  rewraps it or shifts the page.
   The Bath Bomb Set of 3 (`id: "13"`) uses this so each of the three bombs gets its own scent
   (Lavender, Sweet Orange, Vanilla, Lemon, Rose) and botanical (Neem, Turmeric, Beetroot,
   Hibiscus) — mixed picks, including two the same and one different, are fine, the price stays

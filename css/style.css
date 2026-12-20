@@ -914,6 +914,19 @@ section {
   line-height: 1.3;
 }
 
+/* Grouped options (Bath Bomb Set of 3): one group per line under the title.
+   Each line stays on one line, so changing a choice never rewraps the
+   subtitle or shifts the page; the font only shrinks on narrow phones. */
+.product-subtitle-lines {
+  display: block;
+  font-size: clamp(0.85rem, 4.2vw, 1rem);
+}
+
+.product-subtitle-line {
+  display: block;
+  white-space: nowrap;
+}
+
 .product-price {
   font-weight: 700;
   font-size: 1.05rem;

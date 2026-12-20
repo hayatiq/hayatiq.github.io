@@ -824,42 +824,59 @@ function getProductPrice(p, selections) {
   return p.price;
 }
 
-function formatAttributeSelections(p, selections) {
-  if (!p.attributes || !selections) return p.subtitle || "";
+// The chosen options as readable parts, e.g. one part per group for grouped
+// options (Bath Bomb Set of 3): "Bath Bomb 1: Lavender + Neem".
+function attributeSelectionParts(p, selections) {
   const parts = [];
   const doneGroups = new Set();
   p.attributes.forEach((attr) => {
     if (!isAttributeVisible(attr, selections)) return;
     const val = selections[attr.id];
     if (!val) return;
-    // Grouped options (Bath Bomb Set of 3) read per group, e.g.
-    // "Bath Bomb 1: Lavender + Neem · Bath Bomb 2: Rose + Hibiscus".
     if (attr.group) {
       if (doneGroups.has(attr.group)) return;
       doneGroups.add(attr.group);
       const values = p.attributes
         .filter((a) => a.group === attr.group && isAttributeVisible(a, selections) && selections[a.id])
         .map((a) => selections[a.id]);
-      if (values.length) parts.push(`${attr.group}: ${values.join(" + ")}`);
+      if (values.length) parts.push({ text: `${attr.group}: ${values.join(" + ")}`, group: attr.group });
       return;
     }
     if (attr.id === "styleType") return;
     if (attr.id === "colorLayer") {
       const colorVal = selections.color;
-      parts.push(`Color: ${val}${colorVal ? ` (${colorVal})` : ""}`);
+      parts.push({ text: `Color: ${val}${colorVal ? ` (${colorVal})` : ""}` });
     } else if (attr.id === "color") {
-      if (!selections.colorLayer) parts.push(`Color: ${val}`);
+      if (!selections.colorLayer) parts.push({ text: `Color: ${val}` });
     } else if (attr.id === "botanical") {
-      parts.push(`Botanical: ${val}`);
+      parts.push({ text: `Botanical: ${val}` });
     } else {
-      parts.push(val);
+      parts.push({ text: val });
     }
   });
   if (!selections.size) {
     const weightMatch = (p.subtitle || "").match(/\d+(?:g|ml|kg)\+?/i);
-    if (weightMatch) parts.push(weightMatch[0]);
+    if (weightMatch) parts.push({ text: weightMatch[0] });
   }
-  return parts.join(" · ");
+  return parts;
+}
+
+// One line for cart/order labels: "Bath Bomb 1: Lavender + Neem · Bath Bomb 2: …".
+function formatAttributeSelections(p, selections) {
+  if (!p.attributes || !selections) return p.subtitle || "";
+  return attributeSelectionParts(p, selections)
+    .map((part) => part.text)
+    .join(" · ");
+}
+
+// On the product page, grouped options read one group per line, so changing a
+// choice never rewraps the subtitle and shifts the page up or down. Products
+// without grouped options keep the single-line subtitle (null here).
+function groupedSelectionLines(p, selections) {
+  if (!p.attributes || !selections) return null;
+  const parts = attributeSelectionParts(p, selections);
+  if (!parts.some((part) => part.group)) return null;
+  return parts.map((part) => part.text);
 }
 
 function attributeSelectionsKey(p, selections) {
@@ -934,11 +951,13 @@ function renderDetail(id, variantId = null) {
   let customAttributesHTML = "";
   let finalPrice = display.price;
   let finalSubtitle = display.subtitle;
+  let finalSubtitleLines = null;
 
   if (isGenericCustom) {
     currentSelections = initProductAttributeSelections(p);
     finalPrice = getProductPrice(p, currentSelections);
     finalSubtitle = formatAttributeSelections(p, currentSelections);
+    finalSubtitleLines = groupedSelectionLines(p, currentSelections);
 
     const visibleAttrs = p.attributes.filter((attr) => isAttributeVisible(attr, currentSelections));
     const optionGroupHTML = (attr) => {
@@ -1080,7 +1099,7 @@ function renderDetail(id, variantId = null) {
           <div>
             <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">›</span><a href="${categoryPath(p.category)}">${p.category}</a></nav>
             <h1 class="detail-title" style="margin-bottom:.2rem;">${p.name}${p.variants && display.label ? ` ${display.label}` : ""}</h1>
-            ${isGenericCustom ? `<span class="product-subtitle-detail">${finalSubtitle}</span>` : (p.variants ? `<div class="variant-picker" role="group" aria-label="Choose ${p.name} option">
+            ${isGenericCustom ? (finalSubtitleLines ? `<span class="product-subtitle-detail product-subtitle-lines">${finalSubtitleLines.map((line) => `<span class="product-subtitle-line">${line}</span>`).join("")}</span>` : `<span class="product-subtitle-detail">${finalSubtitle}</span>`) : (p.variants ? `<div class="variant-picker" role="group" aria-label="Choose ${p.name} option">
                  <span>Choose an option</span>
                  <div class="variant-badges">
                    ${p.variants.map((v) => `<button type="button" class="variant-badge${v.id === selectedId ? " active" : ""}" aria-pressed="${v.id === selectedId}" onclick="chooseProductVariant('${p.id}', '${v.id}', '${v.label || v.subtitle}')">${v.label || v.subtitle}</button>`).join("")}
