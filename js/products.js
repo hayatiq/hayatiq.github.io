@@ -1260,7 +1260,7 @@ const PRODUCTS = [
     slug: "sisal-dish-scrubbing-brush",
     price: 490,
     category: "Cleaning Supply",
-    images: ["./images/hayatiq_sisal_dish_brush_1.webp", "./images/hayatiq_sisal_dish_brush_2.webp", "./images/hayatiq_sisal_dish_brush_3.webp"],
+    images: ["./images/hayatiq_sisal_dish_brush_3.webp", "./images/hayatiq_sisal_dish_brush_1.webp", "./images/hayatiq_sisal_dish_brush_2.webp"],
     short: "A sisal brush for scrubbing dishes.",
     seoTitle: "Sisal Dish Scrubbing Brush Bangladesh | HAYATIQ",
     metaDescription: "Sisal Dish Scrubbing Brush (৳490): a natural sisal brush for scrubbing dishes, from HAYATIQ's non-toxic cleaning supply range. Cash on delivery in Bangladesh.",
