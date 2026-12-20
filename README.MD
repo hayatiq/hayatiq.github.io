@@ -320,8 +320,8 @@ Copy an existing product of the same kind and change it, or start from this exam
   engines read follow it, lower numbers first (`1` before `2`), `null` after every
   numbered product. The shop listings — Best Sellers, Shop Our Products, the full
   Products page and every category/need filter of it — instead **shuffle per
-  visitor**: each device keeps one shuffled order for 60 seconds (a random seed and
-  its expiry in the browser's local storage), refreshes inside that minute show the
+  visitor**: each device keeps one shuffled order for 3 minutes (a random seed and
+  its expiry in the browser's local storage), refreshes inside those 3 minutes show the
   same order, and the next shuffle applies on the first load after it expires.
   Nothing is pinned first. Products still on the placeholder photo stay at the end
   of the Products page.

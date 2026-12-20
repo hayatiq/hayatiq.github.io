@@ -625,8 +625,8 @@ function productCard(p, opts = {}) {
 
 // Per-device listing shuffle (Topu, 2026-12-20): Best Sellers, Shop Our
 // Products and the Products page show a shuffled order instead of the same
-// order to everyone. A random seed + expiry (60 seconds) is kept in
-// localStorage, so refreshes within the minute show the same shuffle on that
+// order to everyone. A random seed + expiry (3 minutes) is kept in
+// localStorage, so refreshes within the 3 minutes show the same shuffle on that
 // device and the next shuffle applies on the first load after it expires —
 // nothing is pinned, and the order never changes while a page is open. Each
 // product's score is a hash of seed + id, so one seed ranks every listing
@@ -634,7 +634,7 @@ function productCard(p, opts = {}) {
 // SEO pages keep the display_order order. If localStorage is blocked, the
 // seed is session-only and the site still renders.
 const SHUFFLE_STORAGE_KEY = "hayatiq_listing_shuffle";
-const SHUFFLE_WINDOW_MS = 60 * 1000;
+const SHUFFLE_WINDOW_MS = 180 * 1000;
 let shuffleScores = null;
 
 function listingShuffleSeed() {
