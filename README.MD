@@ -275,7 +275,15 @@ Copy an existing product of the same kind and change it, or start from this exam
 * **Choices** (shape, scent, color…): for a product made to order from several choices, use
   `attributes` (each with `id`, `label`, `choices`, and optional `showIf` to show it only after
   another choice), `defaultSelections`, and `priceMatrix` for choices that cost more. The Bath
-  Bomb (`id: "12"`) is the working example to copy.
+  Bomb (`id: "12"`) is the working example to copy. Attributes may also carry a `group`
+  (e.g. `"Bath Bomb 1"`): grouped attributes sit in one titled box on the product page and read
+  per group in the cart/checkout/invoice/order label ("Bath Bomb 1: Lavender + Neem · …").
+  The Bath Bomb Set of 3 (`id: "13"`) uses this so each of the three bombs gets its own scent
+  (Lavender, Sweet Orange, Vanilla, Lemon, Rose) and botanical (Neem, Turmeric, Beetroot,
+  Hibiscus) — mixed picks, including two the same and one different, are fine, the price stays
+  ৳600, and different choice combinations are separate cart lines. A cart saved before a
+  product had choices reads as its `defaultSelections`. For Bangla, add the choice names to
+  the product's `bn.choices` and the group titles to `BN` in `js/i18n.js`.
 * **Bangla** (`bn`, optional but every product has one): the product's Bangla text. See
   "Bangla Version" below.
 * **Category Management**:
