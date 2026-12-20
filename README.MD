@@ -313,13 +313,16 @@ Copy an existing product of the same kind and change it, or start from this exam
   and the description under about 155, and only state facts (no health claims). After any product
   change, run `node tools/check-seo.js` (it checks titles are unique, the facts cards are valid, and
   every product and category page is complete).
-* **Display order** (`display_order`, optional number): controls the order products
-  appear in **everywhere** a product list renders — Best Sellers, Shop Our Products, the
-  full Products page, and every category/need filter of it. Lower numbers show first (`1`
-  before `2`). Leave it `null` on any product you don't care about ordering — it'll sort
-  after every product that does have a number, in its normal position in the `PRODUCTS`
-  array. Two products with the same number keep their order in the array. No other code
-  to touch: the `PRODUCTS.sort(...)` call at the end of `js/products.js` does the rest.
+* **Display order** (`display_order`, optional number): orders the catalog itself —
+  related products ("You may also like"), the wishlist and the static list search
+  engines read follow it, lower numbers first (`1` before `2`), `null` after every
+  numbered product. The shop listings — Best Sellers, Shop Our Products, the full
+  Products page and every category/need filter of it — instead **shuffle per
+  visitor**: each device keeps one shuffled order for 60 seconds (a random seed and
+  its expiry in the browser's local storage), refreshes inside that minute show the
+  same order, and the next shuffle applies on the first load after it expires.
+  Nothing is pinned first. Products still on the placeholder photo stay at the end
+  of the Products page.
 
 ---
 

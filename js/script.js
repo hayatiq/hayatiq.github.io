@@ -603,17 +603,67 @@ function productCard(p, opts = {}) {
       </article>`;
 }
 
+// Per-device listing shuffle (Topu, 2026-12-20): Best Sellers, Shop Our
+// Products and the Products page show a shuffled order instead of the same
+// order to everyone. A random seed + expiry (60 seconds) is kept in
+// localStorage, so refreshes within the minute show the same shuffle on that
+// device and the next shuffle applies on the first load after it expires —
+// nothing is pinned, and the order never changes while a page is open. Each
+// product's score is a hash of seed + id, so one seed ranks every listing
+// consistently. Related products, wishlist, cart/checkout and the static
+// SEO pages keep the display_order order. If localStorage is blocked, the
+// seed is session-only and the site still renders.
+const SHUFFLE_STORAGE_KEY = "hayatiq_listing_shuffle";
+const SHUFFLE_WINDOW_MS = 60 * 1000;
+let shuffleScores = null;
+
+function listingShuffleSeed() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SHUFFLE_STORAGE_KEY) || "null");
+    if (saved && typeof saved.seed === "number" && saved.expires > Date.now()) return saved.seed;
+    const seed = Math.floor(Math.random() * 4294967296);
+    localStorage.setItem(
+      SHUFFLE_STORAGE_KEY,
+      JSON.stringify({ seed, expires: Date.now() + SHUFFLE_WINDOW_MS })
+    );
+    return seed;
+  } catch (e) {
+    return Math.floor(Math.random() * 4294967296);
+  }
+}
+
+function shuffleScore(seed, id) {
+  let hash = (2166136261 ^ seed) >>> 0;
+  const text = String(id);
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  hash ^= hash >>> 15;
+  hash = Math.imul(hash, 2246822519);
+  hash ^= hash >>> 13;
+  return hash >>> 0;
+}
+
+function shuffledProducts(items) {
+  if (!shuffleScores) {
+    const seed = listingShuffleSeed();
+    shuffleScores = new Map(PRODUCTS.map((p) => [p.id, shuffleScore(seed, p.id)]));
+  }
+  return [...items].sort((a, b) => shuffleScores.get(a.id) - shuffleScores.get(b.id));
+}
+
 // Skips products already shown in the Top Selling carousel just above it, so the
 // homepage shows more of the range instead of the same cards twice.
 function renderFeatured() {
   if (!featuredGrid) return;
   const shown = new Set(topProducts().map((p) => p.id));
-  featuredGrid.innerHTML = PRODUCTS.filter((p) => !shown.has(p.id) && hasRealPhoto(p)).slice(0, 8).map((p) => productCard(p)).join("");
+  featuredGrid.innerHTML = shuffledProducts(PRODUCTS.filter((p) => !shown.has(p.id) && hasRealPhoto(p))).slice(0, 8).map((p) => productCard(p)).join("");
 }
 
 // Opt-in only via `topSelling: true` — no automatic fallback to other live products.
 function topProducts(limit = Infinity) {
-  return PRODUCTS.filter((p) => p.topSelling).slice(0, limit);
+  return shuffledProducts(PRODUCTS.filter((p) => p.topSelling)).slice(0, limit);
 }
 
 function renderTopProducts() {
@@ -696,7 +746,12 @@ function renderProducts(category, concern) {
   let items = PRODUCTS;
   if (category) items = items.filter((p) => p.category === category);
   if (concern) items = items.filter((p) => (p.concerns || []).includes(concern));
-  items = [...items.filter(hasRealPhoto), ...items.filter((p) => !hasRealPhoto(p))];
+  // Shuffled within the filtered set; products still on the placeholder
+  // photo keep their existing place at the end.
+  items = [
+    ...shuffledProducts(items.filter(hasRealPhoto)),
+    ...shuffledProducts(items.filter((p) => !hasRealPhoto(p))),
+  ];
   productsGrid.innerHTML = items.map((p) => productCard(p)).join("");
   productCount.textContent = `${items.length} item${
     items.length !== 1 ? "s" : ""

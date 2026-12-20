@@ -970,8 +970,8 @@ const PRODUCTS = [
   {
     // Combo (2026-12-20): scraper + floss (Bottled) + Toothpowder 200g.
     // topSelling puts it in the homepage Best Sellers carousel with the gold
-    // "Best Seller" badge; display_order 0 puts it first there (Topu,
-    // 2026-12-20), ahead of the Solid Conditioner Bar (1). Gallery (Topu, 2026-12-20): main photo is the
+    // "Best Seller" badge; listings shuffle per device/minute (Topu,
+    // 2026-12-20), so nothing is pinned first there. Gallery (Topu, 2026-12-20): main photo is the
     // dedicated set photo (two 100g pouches = the 200g), then four
     // thumbnails — the second set photo and each component's own photo.
     id: "27",
@@ -1285,12 +1285,14 @@ const PRODUCTS = [
   },
 ];
 
-// Optional per-product `display_order` (number) controls listing order everywhere a
-// product grid/carousel renders — ascending, lowest first (see README.MD). Sorting
-// once here makes every render function that reads PRODUCTS honor it automatically.
-// Unset (null) sorts last, after any product with an explicit order. Ties (equal
-// display_order, or several unset) keep their relative array order — no tie-break
-// needed since Array#sort is stable.
+// Optional per-product `display_order` (number), ascending, lowest first (see
+// README.MD). It orders the catalog itself — related products, the wishlist and
+// the static SEO product list read PRODUCTS in this order. The shop listings
+// (Best Sellers, Shop Our Products, Products page) instead shuffle per device
+// in a rolling 60-second window (shuffledProducts() in js/script.js), so
+// display_order no longer controls those. Unset (null) sorts last, after any
+// product with an explicit order. Ties (equal display_order, or several unset)
+// keep their relative array order — no tie-break needed since Array#sort is stable.
 PRODUCTS.sort((a, b) => {
   const orderA = typeof a.display_order === "number" ? a.display_order : Infinity;
   const orderB = typeof b.display_order === "number" ? b.display_order : Infinity;
