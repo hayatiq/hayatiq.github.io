@@ -22,7 +22,7 @@ const STATIC_PAGES = {
   },
   "/categories": {
     title: "Shop by Category — HAYATIQ Bangladesh",
-    description: "Browse HAYATIQ's hair care, magnesium oil spray, oral care, cleaning supply, bath bomb, footsoak and salve categories. Handmade in Bangladesh, cash on delivery.",
+    description: "Browse HAYATIQ's hair care, magnesium oil spray, oral care, cleaning supply, bath bomb, footsoak and balm categories. Handmade in Bangladesh, cash on delivery.",
   },
   "/about": {
     title: "Our Story — HAYATIQ Handmade in Bangladesh",
