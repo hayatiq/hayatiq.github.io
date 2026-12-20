@@ -96,18 +96,18 @@ const niceTime = () =>
 const joinLines = (lines) => lines.filter((line, index, all) => line !== null && (line !== "" || all[index - 1] !== "")).join("\n");
 
 // Telegram HTML: <blockquote> draws a coloured bar beside a block, <code> is tap-to-copy,
-// and a plain phone number is tap-to-call.
+// and a <pre> block is tap-to-copy as a whole. The customer block is a plain <pre> (no
+// icons or markup inside) so one tap copies clean name/phone/address/area lines, ready
+// to paste into a courier form; the items table below copies the same way.
 function telegramMessage(o) {
   const e = escapeHtml;
+  const customer = [o.name, o.phone, o.address, `${o.area}${o.deliveryTime ? ` · ${o.deliveryTime}` : ""}`].join("\n");
   return joinLines([
     `🛒 <b>NEW ORDER</b>  <code>${e(o.id)}</code>`,
     `<i>${e(niceTime())}</i>`,
     "",
-    "<b>👤 CUSTOMER</b>",
-    `<blockquote><b>${e(o.name)}</b>`,
-    `📞 ${e(o.phone)}`,
-    `📍 ${e(o.address)}`,
-    `🚚 ${e(o.area)}${o.deliveryTime ? `  ·  ${e(o.deliveryTime)}` : ""}</blockquote>`,
+    "<b>👤 CUSTOMER</b>  <i>(tap to copy)</i>",
+    `<pre>${e(customer)}</pre>`,
     o.note ? "" : null,
     o.note ? "<b>📝 NOTE</b>" : null,
     o.note ? `<blockquote><i>${e(o.note)}</i></blockquote>` : null,
