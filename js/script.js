@@ -1633,7 +1633,9 @@ function updateFloatingCartButton() {
     orderBar.classList.toggle("hidden", !showOrderBar);
     if (showOrderBar) {
       document.getElementById("orderBarName").textContent = document.querySelector("#detailWrap h2")?.textContent || "";
-      document.getElementById("orderBarPrice").textContent = document.getElementById("detailPrice")?.textContent || "";
+      // innerHTML, not textContent: keeps the combo's struck-through separate total
+      // (<s class="price-was">) instead of flattening both prices into one line.
+      document.getElementById("orderBarPrice").innerHTML = document.getElementById("detailPrice")?.innerHTML || "";
       const cartBtn = document.getElementById("orderBarCart");
       cartBtn.hidden = count === 0;
       document.getElementById("orderBarCount").textContent = count;
