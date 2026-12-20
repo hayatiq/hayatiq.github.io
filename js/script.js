@@ -506,8 +506,20 @@ function cartLineUnitPrice(row, item) {
   return item.display.price + cartRowAddons(row, item.p).reduce((sum, a) => sum + a.price, 0);
 }
 
+// Bangla mode? Read the stored choice directly: the first detail render can
+// run before js/i18n.js (which owns LANG) has loaded.
+function isBangla() {
+  try {
+    return localStorage.getItem("hayatiq_lang") === "bn";
+  } catch (e) {
+    return false;
+  }
+}
+
 // The add-in picker on a product page: one tickable card per add-in, between
 // the description and the buy buttons. Empty for products without add-ins.
+// Tapping the card ticks/unticks it; tapping its photo only opens the photo
+// large (shared image lightbox) and never changes the tick or the price.
 function addonBoxHTML(p, checkedIds) {
   const addons = productAddons(p);
   if (!addons.length) return "";
@@ -519,7 +531,15 @@ function addonBoxHTML(p, checkedIds) {
               <input type="checkbox" class="addon-check" value="${a.id}"${
                   checkedIds.includes(a.id) ? " checked" : ""
                 } onchange="toggleAddon('${p.id}', this)">
-              ${a.image ? `<img class="addon-img" loading="lazy" src="${cardImage(a.image)}" alt="${a.name}">` : ""}
+              ${
+                  a.image
+                    ? `<button type="button" class="addon-img-btn" aria-label="${
+                        isBangla()
+                          ? `বড় ছবি দেখুন: ${(p.bn && p.bn.addons && p.bn.addons[a.id] && p.bn.addons[a.id].name) || a.name}`
+                          : `View larger photo of ${a.name}`
+                      }" onclick="event.preventDefault(); event.stopPropagation(); openImageLightbox('${a.image}', this.querySelector('img').currentSrc)"><img class="addon-img" loading="lazy" src="${cardImage(a.image)}" alt=""></button>`
+                    : ""
+                }
               <span class="addon-text"><span class="addon-name">${a.name}</span>${
                   a.note ? `<span class="addon-note">${a.note}</span>` : ""
                 }</span>
@@ -1793,6 +1813,7 @@ document.addEventListener("keydown", (e) => {
 // the new one has loaded. `shown` is the copy already on the page (the product photo's
 // phone-size copy): it appears at once, then the full-size file replaces it once loaded.
 let lightboxPhoto = "";
+let lightboxOpener = null;
 function openImageLightbox(src, shown) {
   const modal = document.getElementById("imageLightbox");
   const img = document.getElementById("imageLightboxImg");
@@ -1811,14 +1832,20 @@ function openImageLightbox(src, shown) {
   modal.classList.add("open");
   modal.setAttribute("aria-hidden", "false");
   document.body.classList.add("drawer-open");
+  lightboxOpener = document.activeElement;
+  const closeBtn = modal.querySelector(".image-lightbox-close");
+  closeBtn && closeBtn.focus();
 }
 function closeImageLightbox() {
   const modal = document.getElementById("imageLightbox");
   if (!modal) return;
+  const wasOpen = modal.classList.contains("open");
   lightboxPhoto = "";
   modal.classList.remove("open");
   modal.setAttribute("aria-hidden", "true");
   document.body.classList.remove("drawer-open");
+  if (wasOpen && lightboxOpener && lightboxOpener.focus) lightboxOpener.focus();
+  lightboxOpener = null;
 }
   function renderHowToUseTags(howToUseItems, note) {
     if (!howToUseItems || howToUseItems.length === 0) return '';

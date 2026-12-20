@@ -261,6 +261,8 @@ Copy an existing product of the same kind and change it, or start from this exam
   (`note` and `image` are optional; make the photo's card/md copies with
   `python3 tools/photo-sizes.py` as usual). The product page shows a tickable
   "Add-in" card above the buy buttons and the shown price updates when ticked.
+  Tapping the card ticks/unticks it; tapping the card's photo instead opens
+  the photo large (the shared image lightbox) without changing the tick.
   An add-in is **not** a product — it never appears in the product list,
   categories, homepage, "You may also like" or the sitemap, and has no page of
   its own. In the cart it rides on that product's line: the same product with

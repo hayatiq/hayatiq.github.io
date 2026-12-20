@@ -1064,7 +1064,23 @@ section {
   accent-color: var(--color-earth);
   cursor: pointer;
 }
+/* The photo is its own button: tapping it opens the photo large in the
+   shared image lightbox; tapping anywhere else on the card ticks it. */
+.addon-img-btn {
+  flex: 0 0 128px;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 10px;
+  cursor: zoom-in;
+  -webkit-tap-highlight-color: transparent;
+}
+.addon-img-btn:focus-visible {
+  outline: 2px solid var(--color-earth);
+  outline-offset: 2px;
+}
 .addon-img {
+  display: block;
   width: 128px;
   flex: 0 0 128px;
   aspect-ratio: 1 / 1;
