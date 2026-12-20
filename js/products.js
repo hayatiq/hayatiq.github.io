@@ -805,12 +805,12 @@ const PRODUCTS = [
     // pouch label/infographic (sent by Topu). how/tips still to be written;
     // the 200g variant reuses the 100g pouch photos (no 200g photo yet).
     id: "25",
-    name: "Remineralizing Toothpowder",
+    name: "Re-mineralizing Toothpowder",
     slug: "remineralizing-toothpowder",
     category: "Oral Care",
     short: "Cleans, freshens and supports oral health. Fluoride-free, plant & mineral based, handcrafted in Bangladesh — in 100g and 200g sizes.",
-    seoTitle: "Remineralizing Toothpowder Bangladesh | Fluoride-Free | HAYATIQ",
-    metaDescription: "Remineralizing Toothpowder (100g ৳110 / 200g ৳210): fluoride-free, plant & mineral based with calcium carbonate, xylitol, clove and peppermint. Handcrafted in Bangladesh.",
+    seoTitle: "Re-mineralizing Toothpowder Bangladesh | Fluoride-Free | HAYATIQ",
+    metaDescription: "Re-mineralizing Toothpowder (100g ৳110 / 200g ৳210): fluoride-free, plant & mineral based with calcium carbonate, xylitol, clove and peppermint. Handcrafted in Bangladesh.",
     metaKeywords: "remineralizing toothpowder, tooth powder Bangladesh, fluoride-free toothpowder, natural tooth powder, calcium carbonate toothpowder, herbal tooth powder, HAYATIQ toothpowder",
     benefits: ["100% natural ingredients", "Fluoride-free", "Plant & mineral based"],
     ingredients: [
@@ -875,18 +875,19 @@ const PRODUCTS = [
     // Combo (2026-12-20): Copper Tongue Scraper + Toothpowder 200g. `combo.items`
     // lists the component products (id + variantId); js/script.js shows what is
     // inside and the saving against buying separately. The combo's own `price`
-    // is what the cart charges. Gallery shows the components' own photos
-    // until Topu provides a combo photo. Working name — Topu to confirm.
+    // is what the cart charges. Gallery (Topu, 2026-12-20): main photo is the
+    // dedicated duo photo (two 100g pouches = the 200g), then the second duo
+    // photo and each component's own photo. Working name — Topu to confirm.
     id: "26",
     name: "Tongue Scraper + Toothpowder Duo",
     subtitle: "Copper Tongue Scraper + Toothpowder 200g",
     slug: "tongue-scraper-toothpowder-duo",
     price: 800,
     category: "Oral Care",
-    images: ["./images/hayatiq_copper_tongue_scraper.webp", "./images/hayatiq_toothpowder_1.webp"],
-    short: "Copper Tongue Scraper with Remineralizing Toothpowder 200g, together for ৳800 instead of ৳860 bought separately.",
+    images: ["./images/hayatiq_tongue_scraper_toothpowder_duo_1.webp", "./images/hayatiq_tongue_scraper_toothpowder_duo_2.webp", "./images/hayatiq_copper_tongue_scraper.webp", "./images/hayatiq_toothpowder_1.webp"],
+    short: "Copper Tongue Scraper with Re-mineralizing Toothpowder 200g, together for ৳800 instead of ৳860 bought separately.",
     seoTitle: "Tongue Scraper + Toothpowder Duo ৳800 | HAYATIQ Bangladesh",
-    metaDescription: "Copper Tongue Scraper + Remineralizing Toothpowder 200g duo for ৳800 (৳860 bought separately). Handcrafted oral care from HAYATIQ, cash on delivery in Bangladesh.",
+    metaDescription: "Copper Tongue Scraper + Re-mineralizing Toothpowder 200g duo for ৳800 (৳860 bought separately). Handcrafted oral care from HAYATIQ, cash on delivery in Bangladesh.",
     metaKeywords: "tongue scraper toothpowder combo, oral care duo Bangladesh, copper tongue scraper combo, toothpowder combo offer, HAYATIQ oral care set",
     ingredients: [],
     how: [],
@@ -916,7 +917,8 @@ const PRODUCTS = [
   {
     // Combo (2026-12-20): scraper + floss (Bottled) + Toothpowder 200g.
     // topSelling puts it in the homepage Best Sellers carousel with the gold
-    // "Best Seller" badge. Gallery (Topu, 2026-12-20): main photo is the
+    // "Best Seller" badge; display_order 0 puts it first there (Topu,
+    // 2026-12-20), ahead of the Solid Conditioner Bar (1). Gallery (Topu, 2026-12-20): main photo is the
     // dedicated set photo (two 100g pouches = the 200g), then four
     // thumbnails — the second set photo and each component's own photo.
     id: "27",
@@ -926,9 +928,9 @@ const PRODUCTS = [
     price: 999,
     category: "Oral Care",
     images: ["./images/hayatiq_complete_oral_care_set_1.webp", "./images/hayatiq_complete_oral_care_set_2.webp", "./images/hayatiq_copper_tongue_scraper.webp", "./images/hayatiq_biodegradable_floss_1.webp", "./images/hayatiq_toothpowder_1.webp"],
-    short: "Copper Tongue Scraper, Biodegradable Dental Floss (Bottled) and Remineralizing Toothpowder 200g, together for ৳999 instead of ৳1,110 bought separately.",
+    short: "Copper Tongue Scraper, Biodegradable Dental Floss (Bottled) and Re-mineralizing Toothpowder 200g, together for ৳999 instead of ৳1,110 bought separately.",
     seoTitle: "Complete Oral Care Set ৳999 | Scraper, Floss, Toothpowder | HAYATIQ",
-    metaDescription: "Complete Oral Care Set for ৳999 (৳1,110 separately): Copper Tongue Scraper, Biodegradable Dental Floss (Bottled) and Remineralizing Toothpowder 200g. Cash on delivery.",
+    metaDescription: "Complete Oral Care Set for ৳999 (৳1,110 separately): Copper Tongue Scraper, Biodegradable Dental Floss (Bottled) and Re-mineralizing Toothpowder 200g. Cash on delivery.",
     metaKeywords: "complete oral care set, oral care set Bangladesh, tongue scraper floss toothpowder set, natural oral care kit, HAYATIQ oral care set",
     ingredients: [],
     how: [],
@@ -947,7 +949,7 @@ const PRODUCTS = [
     topSelling: true,
     badge: null,
     related: ["26", "15", "16"],
-    display_order: 3,
+    display_order: 0,
     combo: {
       items: [
         { id: "15" },

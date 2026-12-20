@@ -434,10 +434,9 @@ function comboItems(p) {
       if (!part) return null;
       const variant = selectedVariant(part, item.variantId);
       const display = productDisplay(part, variant.id);
-      const label = part.variants
-        ? `${part.name} (${variant.label || variant.subtitle})`
-        : `${part.name}${part.subtitle ? ` (${part.subtitle})` : ""}`;
-      return { part, variant, display, label, price: display.price };
+      const detail = part.variants ? variant.label || variant.subtitle : part.subtitle;
+      const label = `${part.name}${detail ? ` (${detail})` : ""}`;
+      return { part, variant, display, label, detail, price: display.price };
     })
     .filter((item) => item && typeof item.price === "number");
 }
@@ -447,8 +446,9 @@ function comboSeparateTotal(p) {
   return items.length ? items.reduce((sum, item) => sum + item.price, 0) : null;
 }
 
-// "What's inside" box on a combo's product page: each part (linked), its own
-// price, the separate total and the saving. Empty for non-combo products.
+// "What's inside" box on a combo's product page: each part with its photo
+// (linked), variant and own price, then the separate total and the saving.
+// Empty for non-combo products.
 function comboBoxHTML(p) {
   const items = comboItems(p);
   if (!items.length || typeof p.price !== "number") return "";
@@ -457,10 +457,16 @@ function comboBoxHTML(p) {
   return `<div class="combo-box">
             <h3>What's inside</h3>
             <ul>${items
-              .map(
-                (item) =>
-                  `<li><a href="/product/${item.part.slug}">${item.label}</a><span>${money(item.price)}</span></li>`
-              )
+              .map((item) => {
+                const img = item.display.images && item.display.images[0];
+                return `<li><a class="combo-item" href="/product/${item.part.slug}">${
+                  img
+                    ? `<img class="combo-item-img" loading="lazy" src="${cardImage(img)}" alt="${photoAlt(item.part, item.display)}">`
+                    : ""
+                }<span class="combo-item-text"><span class="combo-item-name">${item.part.name}</span>${
+                  item.detail ? `<span class="combo-item-detail">${item.detail}</span>` : ""
+                }</span></a><span class="combo-item-price">${money(item.price)}</span></li>`;
+              })
               .join("")}</ul>
             <div class="combo-box-total"><span>Bought separately</span><span>${money(separate)}</span></div>
             <div class="combo-box-total combo-box-price"><span>Combo price</span><span>${money(p.price)}</span></div>

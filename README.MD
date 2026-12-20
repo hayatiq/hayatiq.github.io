@@ -246,13 +246,14 @@ Copy an existing product of the same kind and change it, or start from this exam
   (that's what the cart charges), plus a `combo` field listing what's inside:
   `combo: { items: [{ id: "15" }, { id: "25", variantId: "200g" }] }` (component
   product ids, with `variantId` when a specific variant is included). The product
-  page then shows a "What's inside" box with each part's own price, the separate
+  page then shows a "What's inside" box with each part's photo, variant and own
+  price (each row links to that product), the separate
   total and the saving — computed live from the catalog, so a component price
   change updates the saving by itself (check the combo price still makes sense).
   Cards and the product page show the separate total struck through next to the
   combo price, and order messages name the parts. Gallery photos are the
-  components' own until a dedicated combo photo exists (the Complete Oral Care
-  Set has two; the Duo still uses component photos). Examples: the Tongue
+  components' own until a dedicated combo photo exists (both combos now have
+  two dedicated photos each, then the component photos). Examples: the Tongue
   Scraper + Toothpowder Duo and the Complete Oral Care Set in Oral Care.
 * **Choices** (shape, scent, color…): for a product made to order from several choices, use
   `attributes` (each with `id`, `label`, `choices`, and optional `showIf` to show it only after
