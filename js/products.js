@@ -898,7 +898,7 @@ const PRODUCTS = [
         default: true,
         subtitle: "100g",
         price: 110,
-        images: ["./images/hayatiq_toothpowder_1.webp", "./images/hayatiq_toothpowder_2.webp"],
+        images: ["./images/hayatiq_toothpowder_2.webp", "./images/hayatiq_toothpowder_1.webp"],
       },
       {
         id: "200g",
@@ -906,7 +906,7 @@ const PRODUCTS = [
         default: false,
         subtitle: "200g",
         price: 210,
-        images: ["./images/hayatiq_toothpowder_1.webp", "./images/hayatiq_toothpowder_2.webp"],
+        images: ["./images/hayatiq_toothpowder_2.webp", "./images/hayatiq_toothpowder_1.webp"],
       },
     ],
     // Add-in (Topu, 2026-12-20): optional extra offered on this product's page
