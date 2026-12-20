@@ -594,7 +594,7 @@ const PRODUCTS = [
     slug: "bath-bomb-set-of-3",
     price: 600,
     category: "Bath Bombs",
-    images: ["./images/hayatiq_bath_bomb_set_1.webp", "./images/hayatiq_bath_bomb_1.webp" ],
+    images: ["./images/hayatiq_bath_bomb_set_of_3.webp", "./images/hayatiq_bath_bomb_1.webp" ],
     short: "A set of 3 botanical bath bombs.",
     ingredients: [],
     how: [],
