@@ -464,12 +464,12 @@ const PRODUCTS = [
     // ref (see README.MD) to this new slug.
     id: "11",
     name: "Pain Relief Balm",
-    subtitle: "70g",
+    subtitle: "With Cayenne Pepper · 70g",
     slug: "pain-relief-balm",
     price: 700,
     category: "Salves & Balms",
-    images: ["./images/placeholder.webp"],
-    short: "A topical balm for on-the-go pain relief.",
+    images: ["./images/hayatiq_pain_relief_balm_1.webp", "./images/hayatiq_pain_relief_balm_2.webp"],
+    short: "A topical balm with cayenne pepper for on-the-go pain relief.",
     ingredients: [],
     how: [],
     tips: [],
@@ -478,7 +478,7 @@ const PRODUCTS = [
     // Sourced from the product's own name/purpose, not invented usage guidance.
     bn: {
       name: "পেইন রিলিফ বাম",
-      subtitle: "৭০ গ্রাম",
+      subtitle: "ক্যায়েন মরিচসহ · ৭০ গ্রাম",
       short: "যেকোনো সময়, যেকোনো জায়গায় ব্যথায় আরামের জন্য ত্বকে লাগানোর বাম।",
       warns: PLACEHOLDER_WARNS_BN,
       storage: PLACEHOLDER_STORAGE_BN,
@@ -798,22 +798,41 @@ const PRODUCTS = [
     ],
   },
   {
-    // New 2026-12-20. PLACEHOLDER photo and copy: real photos are with Topu and
-    // ingredients/how-to are not written yet — replace images and fill
-    // ingredients/how/tips (and their bn mirrors) before treating copy as final.
+    // New 2026-12-20. Photos and the copy below are from the product's own
+    // pouch label/infographic (sent by Topu). how/tips still to be written;
+    // the 200g variant reuses the 100g pouch photos (no 200g photo yet).
     id: "25",
     name: "Remineralizing Toothpowder",
     slug: "remineralizing-toothpowder",
     category: "Oral Care",
-    short: "Remineralizing toothpowder, in 100g and 200g sizes.",
-    ingredients: [],
+    short: "Cleans, freshens and supports oral health. Fluoride-free, plant & mineral based, handcrafted in Bangladesh — in 100g and 200g sizes.",
+    benefits: ["100% natural ingredients", "Fluoride-free", "Plant & mineral based"],
+    ingredients: [
+      "<b>Calcium Carbonate</b> — with mineral salts, re-mineralizes and strengthens.",
+      "<b>Xylitol</b>",
+      "<b>Baking Soda</b>",
+      "<b>Clove</b> — with peppermint, freshens breath naturally.",
+      "<b>Licorice</b>",
+      "<b>Peppermint</b> — with clove, freshens breath naturally.",
+      "<i>Gentle on enamel: cleans and whitens without harsh abrasives.</i>",
+    ],
     how: [],
     tips: [],
     warns: PLACEHOLDER_WARNS,
     storage: PLACEHOLDER_STORAGE,
     bn: {
       name: "রিমিনারালাইজিং টুথপাউডার",
-      short: "রিমিনারালাইজিং টুথপাউডার, ১০০ গ্রাম ও ২০০ গ্রাম সাইজে।",
+      short: "পরিষ্কার করে, সতেজ রাখে ও মুখের স্বাস্থ্যে সহায়তা করে। ফ্লোরাইডমুক্ত, উদ্ভিদ ও খনিজ-ভিত্তিক, বাংলাদেশে হাতে তৈরি — ১০০ গ্রাম ও ২০০ গ্রাম সাইজে।",
+      benefits: ["১০০% প্রাকৃতিক উপাদান", "ফ্লোরাইডমুক্ত", "উদ্ভিদ ও খনিজ-ভিত্তিক"],
+      ingredients: [
+        "<b>ক্যালসিয়াম কার্বনেট</b> — খনিজ লবণের সাথে রি-মিনারালাইজ করে ও মজবুত করে।",
+        "<b>জাইলিটল</b>",
+        "<b>বেকিং সোডা</b>",
+        "<b>লবঙ্গ</b> — পেপারমিন্টের সাথে প্রাকৃতিকভাবে নিঃশ্বাস সতেজ রাখে।",
+        "<b>যষ্টিমধু</b>",
+        "<b>পেপারমিন্ট</b> — লবঙ্গের সাথে প্রাকৃতিকভাবে নিঃশ্বাস সতেজ রাখে।",
+        "<i>এনামেলের জন্য কোমল: কঠোর ঘষামাজা ছাড়াই পরিষ্কার ও সাদা করে।</i>",
+      ],
       warns: PLACEHOLDER_WARNS_BN,
       storage: PLACEHOLDER_STORAGE_BN,
       variants: {
@@ -834,7 +853,7 @@ const PRODUCTS = [
         default: true,
         subtitle: "100g",
         price: 110,
-        images: ["./images/placeholder.webp"],
+        images: ["./images/hayatiq_toothpowder_1.webp", "./images/hayatiq_toothpowder_2.webp"],
       },
       {
         id: "200g",
@@ -842,7 +861,7 @@ const PRODUCTS = [
         default: false,
         subtitle: "200g",
         price: 210,
-        images: ["./images/placeholder.webp"],
+        images: ["./images/hayatiq_toothpowder_1.webp", "./images/hayatiq_toothpowder_2.webp"],
       },
     ],
   },
@@ -850,7 +869,7 @@ const PRODUCTS = [
     // Combo (2026-12-20): Copper Tongue Scraper + Toothpowder 200g. `combo.items`
     // lists the component products (id + variantId); js/script.js shows what is
     // inside and the saving against buying separately. The combo's own `price`
-    // is what the cart charges. PLACEHOLDER photo: shows the scraper's photo
+    // is what the cart charges. Gallery shows the components' own photos
     // until Topu provides a combo photo. Working name — Topu to confirm.
     id: "26",
     name: "Tongue Scraper + Toothpowder Duo",
@@ -858,7 +877,7 @@ const PRODUCTS = [
     slug: "tongue-scraper-toothpowder-duo",
     price: 800,
     category: "Oral Care",
-    images: ["./images/hayatiq_copper_tongue_scraper.webp"],
+    images: ["./images/hayatiq_copper_tongue_scraper.webp", "./images/hayatiq_toothpowder_1.webp"],
     short: "Copper Tongue Scraper with Remineralizing Toothpowder 200g, together for ৳800 instead of ৳860 bought separately.",
     ingredients: [],
     how: [],
@@ -888,15 +907,15 @@ const PRODUCTS = [
   {
     // Combo (2026-12-20): scraper + floss (Bottled) + Toothpowder 200g.
     // topSelling puts it in the homepage Best Sellers carousel with the gold
-    // "Best Seller" badge. PLACEHOLDER photos: the components' own photos
-    // until Topu provides a set photo.
+    // "Best Seller" badge. Gallery shows the components' own photos until
+    // Topu provides a set photo.
     id: "27",
     name: "Complete Oral Care Set",
     subtitle: "Scraper + Floss + Toothpowder 200g",
     slug: "complete-oral-care-set",
     price: 999,
     category: "Oral Care",
-    images: ["./images/hayatiq_copper_tongue_scraper.webp", "./images/hayatiq_biodegradable_floss_1.webp"],
+    images: ["./images/hayatiq_copper_tongue_scraper.webp", "./images/hayatiq_biodegradable_floss_1.webp", "./images/hayatiq_toothpowder_1.webp"],
     short: "Copper Tongue Scraper, Biodegradable Dental Floss (Bottled) and Remineralizing Toothpowder 200g, together for ৳999 instead of ৳1,110 bought separately.",
     ingredients: [],
     how: [],
@@ -1166,15 +1185,14 @@ const PRODUCTS = [
     display_order: null,
   },
   {
-    // New 2026-12-20. PLACEHOLDER photo and copy: real photos are with Topu and
-    // materials/how-to are not written yet — replace images and fill
-    // ingredients/how/tips (and their bn mirrors) before treating copy as final.
+    // New 2026-12-20. Real photos added same day; ingredients/how/tips
+    // copy still to be written (and bn mirrors) before treating copy as final.
     id: "24",
     name: "Sisal Dish Scrubbing Brush",
     slug: "sisal-dish-scrubbing-brush",
     price: 490,
     category: "Cleaning Supply",
-    images: ["./images/placeholder.webp"],
+    images: ["./images/hayatiq_sisal_dish_brush_1.webp", "./images/hayatiq_sisal_dish_brush_2.webp", "./images/hayatiq_sisal_dish_brush_3.webp"],
     short: "A sisal brush for scrubbing dishes.",
     ingredients: [],
     how: [],
