@@ -845,6 +845,9 @@ const PRODUCTS = [
         "100g": { label: "১০০ গ্রাম", subtitle: "১০০ গ্রাম" },
         "200g": { label: "২০০ গ্রাম", subtitle: "২০০ গ্রাম" },
       },
+      addons: {
+        "glass-storage-jar": { name: "কাচের স্টোরেজ জার", note: "১২০ গ্রাম পর্যন্ত ধরে" },
+      },
     },
     concerns: [],
     reviews: [],
@@ -868,6 +871,20 @@ const PRODUCTS = [
         subtitle: "200g",
         price: 210,
         images: ["./images/hayatiq_toothpowder_1.webp", "./images/hayatiq_toothpowder_2.webp"],
+      },
+    ],
+    // Add-in (Topu, 2026-12-20): optional extra offered on this product's page
+    // only — not a standalone listing. Ticking it adds ৳90 per unit in the cart
+    // and names the jar in the order. Photo: AI-regenerated from Topu's photo
+    // of the actual jar (same clear glass, white screw lid, no label; dark
+    // backdrop so the jar stands out, "Holds up to 120g" callout kept).
+    addons: [
+      {
+        id: "glass-storage-jar",
+        name: "Glass Storage Jar",
+        note: "Holds up to 120g",
+        price: 90,
+        image: "./images/hayatiq_glass_storage_jar.webp",
       },
     ],
   },

@@ -255,6 +255,23 @@ Copy an existing product of the same kind and change it, or start from this exam
   components' own until a dedicated combo photo exists (both combos now have
   two dedicated photos each, then the component photos). Examples: the Tongue
   Scraper + Toothpowder Duo and the Complete Oral Care Set in Oral Care.
+* **Add-ins** (`addons`, optional): an optional extra offered only on one product's
+  page, e.g. a storage jar for a powder. Add an `addons` array to that product:
+  `addons: [{ id: "glass-storage-jar", name: "Glass Storage Jar", note: "Holds up to 120g", price: 90, image: "./images/hayatiq_glass_storage_jar.webp" }]`
+  (`note` and `image` are optional; make the photo's card/md copies with
+  `python3 tools/photo-sizes.py` as usual). The product page shows a tickable
+  "Add-in" card above the buy buttons and the shown price updates when ticked.
+  An add-in is **not** a product — it never appears in the product list,
+  categories, homepage, "You may also like" or the sitemap, and has no page of
+  its own. In the cart it rides on that product's line: the same product with
+  and without the add-in stays two separate lines, quantity multiplies the
+  product and the add-in together, and order messages name it
+  (`+ Add-in: Glass Storage Jar (৳90)`) so packing knows to include it, and the
+  invoice (confirmation page and PDF) and My Orders show it as its own
+  indented line under the product with quantity and amount. For
+  Bangla, add `bn.addons: { "glass-storage-jar": { name: "…", note: "…" } }`.
+  Example: the Glass Storage Jar (holds up to 120g, ৳90) on the
+  Re-mineralizing Toothpowder.
 * **Choices** (shape, scent, color…): for a product made to order from several choices, use
   `attributes` (each with `id`, `label`, `choices`, and optional `showIf` to show it only after
   another choice), `defaultSelections`, and `priceMatrix` for choices that cost more. The Bath

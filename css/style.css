@@ -1012,6 +1012,81 @@ section {
   color: var(--color-earth);
 }
 
+/* Add-in picker on a product page (e.g. the toothpowder's glass storage jar):
+   one tickable card per add-in, same sand-box look as the combo "What's
+   inside" box. The photo is shown large enough for its printed callout
+   ("Holds up to 120g") to stay readable on a phone. */
+.addon-box {
+  background: var(--color-sand);
+  border: 1px solid rgba(16, 15, 15, 0.06);
+  border-radius: var(--radius-lg);
+  padding: 1rem;
+  box-shadow: var(--shadow-soft);
+  display: grid;
+  gap: 0.6rem;
+}
+.addon-box h3 {
+  margin: 0;
+}
+.addon-option {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.65rem;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(16, 15, 15, 0.08);
+  border-radius: var(--radius);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.addon-option:has(.addon-check:checked) {
+  border-color: var(--color-earth);
+  box-shadow: 0 0 0 1px var(--color-earth);
+}
+.addon-check {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--color-earth);
+  cursor: pointer;
+}
+.addon-img {
+  width: 128px;
+  flex: 0 0 128px;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.addon-text {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  flex: 1;
+}
+.addon-name {
+  color: var(--color-earth);
+  font-weight: 600;
+  line-height: 1.25;
+}
+.addon-note {
+  font-size: 0.85rem;
+  color: var(--color-text-light, #6d766f);
+  line-height: 1.3;
+}
+.addon-price {
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--color-seal-brown);
+}
+.cart-line-addon {
+  color: var(--color-earth);
+  font-weight: 600;
+  margin-left: 0.55rem;
+  padding-left: 0.55rem;
+  border-left: 2px solid var(--color-earth);
+}
+
 /* Standardized icon utility for categories, badges, etc. — Font Awesome icons
    colored via currentColor so they stay crisp regardless of the active theme. */
 .icon-img {
@@ -2595,6 +2670,16 @@ svg.icon {
   color: var(--color-text-light, #6d766f);
   font-size: 0.78rem;
   line-height: 1.35;
+}
+/* An add-in on the invoice/My Orders: its own indented line under the product. */
+.invoice-item small.invoice-addon,
+.my-order-addon {
+  display: block;
+  color: var(--color-earth);
+  font-weight: 600;
+  margin-left: 0.55rem;
+  padding-left: 0.55rem;
+  border-left: 2px solid var(--color-earth);
 }
 .invoice-qty {
   text-align: center;
