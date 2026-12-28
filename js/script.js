@@ -1947,9 +1947,12 @@ function updateCheckoutTotals() {
   const subtotalEl = document.getElementById('checkoutSubtotal');
   if (subtotalEl) subtotalEl.textContent = money(subtotal);
   const shippingEl = document.getElementById('checkoutShipping');
-  if (shippingEl) shippingEl.textContent = area ? money(shippingCost) : "Choose an area";
+  // Before an area is picked, show what it will cost either way, so the total holds no surprise.
+  const rates = Object.values(SHIPPING_RATES);
+  const range = (add) => `${money(add + Math.min(...rates))} – ${money(add + Math.max(...rates))}`;
+  if (shippingEl) shippingEl.textContent = area ? money(shippingCost) : range(0);
   const totalEl = document.getElementById('checkoutTotal');
-  if (totalEl) totalEl.textContent = money(total);
+  if (totalEl) totalEl.textContent = area ? money(total) : range(subtotal);
   const btn = document.getElementById('placeOrderBtn');
   if (btn && !btn.disabled) btn.textContent = area ? `Place Order · ${money(total)}` : "Place Order";
 
