@@ -246,7 +246,7 @@ function navigate() {
     renderFeatured();
     renderTestimonials();
     setPageMeta(
-      "Hayatiq — Handcrafted with Intention",
+      "Hayatiq — Natural Wellness Products in Bangladesh",
       "Hayatiq - Handcrafted natural wellness products. Magnesium oil spray, hair care, salves & balms, bath bombs, footsoaks, oral care, and non-toxic cleaning supplies made with intention in Bangladesh.",
       { path: "/" }
     );

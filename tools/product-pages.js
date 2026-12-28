@@ -196,6 +196,27 @@ function similarProducts(p, products) {
   return picked.slice(0, 4);
 }
 
+// The product's photos, in the same boxes renderDetail() builds: the main photo shows
+// before the scripts run and the text below it doesn't jump when they do. Image search
+// and AI tools also see every photo.
+function productGallery(p) {
+  const first = Array.isArray(p.variants) && p.variants.length ? p.variants[0] : p;
+  const photos = (first.images || p.images || []).filter((src) => src && !src.includes("placeholder"));
+  if (!photos.length) return "";
+  const copy = (src, size) => {
+    const small = src.replace("./images/", `./images/${size}/`);
+    return fs.existsSync(path.join(ROOT, small)) ? small : src;
+  };
+  const alt = (i) => escapeAttr(`${p.name}${photos.length > 1 ? `, photo ${i + 1}` : ""}`);
+  const main = `<picture style="display:contents"><source media="(min-width: 801px)" srcset="${photos[0]}"><img src="${copy(photos[0], "md")}" alt="${alt(0)}" fetchpriority="high"></picture>`;
+  const thumbs = photos.map((src, i) => `<span class="thumb${i ? "" : " active"}"><img loading="lazy" src="${copy(src, "cards")}" alt="${alt(i)}"></span>`).join("");
+  return `<div class="gallery">
+          <div class="gallery-main"><div class="gallery-track"><div class="gallery-slide">${main}</div></div></div>
+          <div class="thumbs">${thumbs}</div>
+        </div>
+        `;
+}
+
 // What a crawler without JavaScript reads on a product page; renderDetail() replaces it.
 function productBody(p, shop) {
   const cat = shop.categoryPath(p.category);
@@ -208,7 +229,7 @@ function productBody(p, shop) {
   ].filter(([, body]) => body);
   const similar = similarProducts(p, shop.PRODUCTS);
   const faqs = shop.productFaqs(p, shop.settings);
-  return `<article class="prerendered-product">
+  return `${productGallery(p)}<article class="prerendered-product">
           <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a> › <a href="${cat}">${escapeAttr(p.category)}</a></nav>
           <h1 class="detail-title">${escapeAttr(p.name)}</h1>
           <ul>${priceLines(p)}</ul>
@@ -221,6 +242,33 @@ function productBody(p, shop) {
           <p><a href="${cat}">All ${escapeAttr(p.category)} products</a></p>
         </article>`;
 }
+
+function llmsText(shop, site) {
+  const { shipping, delivery } = shop.settings;
+  const lines = shop.PRODUCTS.filter((p) => p.slug).map((p) => {
+    const options = p.variants && p.variants.length ? p.variants : [p];
+    const prices = [...new Set(options.map((v) => v.price).filter((n) => typeof n === "number"))].sort((a, b) => a - b);
+    const price = prices.length ? prices.map((n) => `৳${n}`).join(" / ") : "coming soon";
+    return `- [${p.name}${p.subtitle ? ` · ${p.subtitle}` : ""}](${site}/product/${p.slug}) (${p.category}, ${price}): ${stripTags(p.short)}`;
+  });
+  return `# HAYATIQ
+
+> Handmade natural wellness products from Dhaka, Bangladesh. Cash on delivery: Dhaka ৳${shipping.inside_dhaka} (${delivery.inside_dhaka}), outside Dhaka ৳${shipping.outside_dhaka} (${delivery.outside_dhaka}). Order on the website, no account needed.
+
+## Products
+
+${lines.join("\n")}
+
+## Contact
+
+- [Contact page](${site}/contact)
+- [Facebook](https://www.facebook.com/hayatiq.life)
+`;
+}
+
+// Shows the page's own view from the first paint, instead of a bare header and footer until
+// the scripts run (the router in js/script.js then keeps or changes it).
+const showView = (html, id) => html.replace(`<section id="${id}" class="view"`, `<section id="${id}" class="view active"`);
 
 function productPage(template, facts, p, shop, site) {
   let html = template.replace(/<title>[^<]*<\/title>/, `<title>${escapeAttr(facts.title)}</title>`);
@@ -261,7 +309,7 @@ function productPage(template, facts, p, shop, site) {
   const faq = shop.faqJsonLd(shop.productFaqs(p, shop.settings));
   html = setJsonLd(html, "faqJsonLd", faq ? shop.jsonForScript(faq) : "{}");
   html = fillContainer(demoteHomeHeadline(html), "detailWrap", productBody(p, shop));
-  return html;
+  return showView(html, "view-detail");
 }
 
 // /products, /categories, /about and /contact: index.html with each page's own title,
@@ -358,6 +406,7 @@ function main() {
   const codeDay = dated ? gitDay(["--", "js/seo.js", "tools/product-pages.js"]) : "";
   const modified = new Map(); // address -> YYYY-MM-DD
   const urls = SITEMAP_PAGES.map((page) => `${live}${page === "/" ? "/" : page}`);
+  const photosOf = new Map(); // product address -> photo addresses, for image search
   if (dated) {
     const catalog = gitDay(["--", "js/products.js"]);
     const days = { "/": latest(gitDay(["--", "index.html"]), catalog), "/products": latest(gitDay(["--", "index.html"]), catalog, codeDay), "/categories": latest(gitDay(["--", "index.html"]), catalog, codeDay), "/about": latest(gitDay(["--", "index.html"]), codeDay), "/contact": latest(gitDay(["--", "index.html"]), codeDay) };
@@ -381,6 +430,8 @@ function main() {
     fs.writeFileSync(path.join(outDir, `${p.slug}.html`), productPage(template, productFacts(p, site, shop), p, shop, site));
     rules.push(`/product/${p.slug}  /${PAGE_DIR}/${p.slug}.html  200`);
     urls.push(`${live}/product/${p.slug}`);
+    const photos = [p, ...(p.variants || [])].flatMap((v) => v.images || []).filter((src) => src && !src.includes("placeholder"));
+    photosOf.set(`${live}/product/${p.slug}`, [...new Set(photos)].map((src) => `${live}/${src.replace(/^\.?\//, "")}`));
     if (dated) {
       const range = productLines(p.slug);
       modified.set(`${live}/product/${p.slug}`, latest(range ? gitDay(["-L", `${range[0]},${range[1]}:js/products.js`, "-s"]) : "", codeDay));
@@ -394,11 +445,15 @@ function main() {
   rules.push("/product/*  /index.html  404", "/category/*  /index.html  404");
   // Always the live address (as in robots.txt), even on a deploy preview.
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map((url) => `  <url><loc>${escapeAttr(url)}</loc>${modified.get(url) ? `<lastmod>${modified.get(url)}</lastmod>` : ""}</url>`).join("\n")}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+${urls.map((url) => `  <url><loc>${escapeAttr(url)}</loc>${modified.get(url) ? `<lastmod>${modified.get(url)}</lastmod>` : ""}${(photosOf.get(url) || []).map((src) => `<image:image><image:loc>${escapeAttr(src)}</image:loc></image:image>`).join("")}</url>`).join("\n")}
 </urlset>
 `;
   fs.writeFileSync(local ? path.join(outDir, "sitemap.xml") : path.join(ROOT, "sitemap.xml"), sitemap);
+
+  // llms.txt: a plain summary of the shop and its products for AI assistants.
+  const llms = llmsText(shop, live);
+  fs.writeFileSync(local ? path.join(outDir, "llms.txt") : path.join(ROOT, "llms.txt"), llms);
 
   if (local) {
     try { fs.writeFileSync(path.join(outDir, "home.html"), homePage(template, shop, site)); } catch (err) { console.error("product-pages: homepage skipped:", err.message); }

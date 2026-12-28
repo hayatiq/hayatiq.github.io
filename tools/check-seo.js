@@ -110,7 +110,7 @@ for (const route of Object.keys(STATIC_PAGES)) {
   check(h1s(html).length === 1, `${route}: h1s are ${JSON.stringify(h1s(html))}`);
   check(JSON.stringify(jsonLd(html, "faqJsonLd")) === "{}", `${route}: carries the homepage FAQ it doesn't show`);
 }
-check(!titles.has("Hayatiq — Handcrafted with Intention"), "a page still has the homepage title");
+check(!titles.has("Hayatiq — Natural Wellness Products in Bangladesh"), "a page still has the homepage title");
 
 const sitemap = fs.readFileSync(path.join(out, "sitemap.xml"), "utf8");
 // lastmod: either on every address (full git history) or on none (shallow clone), always YYYY-MM-DD.
